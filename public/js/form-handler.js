@@ -679,11 +679,12 @@ function populateDataSourceTypeSelect(select) {
     updateDataSourceTypeUi();
 }
 
-// Shows the detail fields once a type is chosen (or a source is reused), the
-// publication year only for Published types (1-4) and the access date only for
-// type 4, with the chosen type's description as help text. A year or date the
-// type does not allow is cleared, unless the fields are locked to an existing
-// source.
+// Shows the detail fields once a type is chosen (or a source is reused), with
+// the chosen type's description as help text. The publication year shows only
+// for Published types (1-4). The access date shows for types 4-8: required
+// for type 4, optional (no red asterisk) for the Unpublished types 5-8. A year
+// or date the type does not allow is cleared, unless the fields are locked to
+// an existing source; a locked source shows the date only if it has one.
 function updateDataSourceTypeUi() {
     const typeSelect = document.getElementById('data-source-type-id');
     if (!typeSelect) return;
@@ -698,22 +699,38 @@ function updateDataSourceTypeUi() {
     }
 
     [
-        ['publication-year-row', 'publication_year', rules.requiresYear],
-        ['date-accessed-row', 'date_accessed', rules.requiresDateAccessed]
-    ].forEach(([rowId, fieldName, applies]) => {
+        ['publication-year-row', 'publication_year'],
+        ['date-accessed-row', 'date_accessed']
+    ].forEach(([rowId, fieldName]) => {
         const row = document.getElementById(rowId);
         if (!row) return;
         const input = row.querySelector(`[name="${fieldName}"]`);
-        const show = applies || (locked && Boolean(input?.value));
-        row.hidden = !show;
+        const state = publicationFormUtils.getDataSourceRowState(typeId, fieldName, {
+            locked,
+            hasValue: Boolean(input?.value)
+        });
+        row.hidden = !state.show;
         if (input) {
-            input.required = applies && !locked;
+            input.required = state.required;
         }
-        if (!show && !locked && rules.typeId !== null) {
+        if (state.clear) {
             if (input) input.value = '';
             if (formData[fieldName]) delete formData[fieldName];
         }
     });
+
+    // The access date is required only for type 4: for the Unpublished types
+    // the label loses its (*) and the help text says the date is optional.
+    const dateMarker = document.getElementById('date-accessed-required-marker');
+    if (dateMarker) {
+        dateMarker.hidden = !rules.requiresDateAccessed;
+    }
+    const dateHelp = document.getElementById('date-accessed-help');
+    if (dateHelp) {
+        const dateIsOptional = rules.allowsDateAccessed && !rules.requiresDateAccessed;
+        const dateHelpText = dateIsOptional ? dateHelp.dataset.optionalText : dateHelp.dataset.requiredText;
+        if (dateHelpText) dateHelp.textContent = dateHelpText;
+    }
 
     const help = document.getElementById('data-source-type-help');
     if (help) {
@@ -727,7 +744,12 @@ function updateDataSourceTypeUi() {
             const yearNote = rules.requiresYear
                 ? 'A publication year is required.'
                 : 'Unpublished data has no publication year.';
-            const dateNote = rules.requiresDateAccessed ? ' The date you accessed it is required.' : '';
+            let dateNote = '';
+            if (rules.requiresDateAccessed) {
+                dateNote = ' The date you accessed it is required.';
+            } else if (rules.allowsDateAccessed) {
+                dateNote = ' The date you accessed it is optional.';
+            }
             help.textContent = `${status}: ${description}. ${yearNote}${dateNote}`;
         } else {
             help.textContent = help.dataset.defaultText;

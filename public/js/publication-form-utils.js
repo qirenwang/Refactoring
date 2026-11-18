@@ -15,13 +15,17 @@
     // (Node), so both sides accept the same input and give the same messages.
     // They mirror the DataSourceReference CHECK constraints added by
     // db/20261105_redesign_data_source_tables.sql: types 1-4 are Published and
-    // need a publication year, types 5-8 are Unpublished and must not have one,
-    // and only type 4 (Public Database or Data Repository) has an access date.
+    // need a publication year, types 5-8 are Unpublished and must not have one.
+    // The access date is required for type 4 (Public Database or Data
+    // Repository), optional for types 5-8 (as relaxed by
+    // db/20261117_relax_date_accessed_for_unpublished.sql), and must stay blank
+    // for types 1-3 (journal articles, books, and reports).
     // Title, authors/organization, journal/publisher/repository and the APA
     // citation are required here only; their columns stay nullable.
     const PUBLISHED_SOURCE_TYPE_IDS = [1, 2, 3, 4];
     const UNPUBLISHED_SOURCE_TYPE_IDS = [5, 6, 7, 8];
     const DATE_ACCESSED_SOURCE_TYPE_ID = 4;
+    const OPTIONAL_DATE_ACCESSED_SOURCE_TYPE_IDS = UNPUBLISHED_SOURCE_TYPE_IDS;
     const DATA_SOURCE_TEXT_LIMITS = {
         sourceTitle: ['Source title', 500],
         sourceIdentifierOrUrl: ['Source identifier or URL', 500],
@@ -47,7 +51,7 @@
         yearNotAllowed: 'Leave the publication year blank for unpublished data sources (types 5-8).',
         dateAccessedRequired: 'Date accessed is required for a Public Database or Data Repository source.',
         dateAccessedFormat: 'Date accessed must be a valid date (YYYY-MM-DD).',
-        dateAccessedNotAllowed: 'Date accessed only applies to Public Database or Data Repository sources; leave it blank.',
+        dateAccessedNotAllowed: 'Leave the date accessed blank for journal articles, books, and reports (types 1-3).',
         legacyNotice: 'This sample was saved before a data source was required. You can still save other changes; please add its data source when you can.'
     };
 
@@ -119,7 +123,8 @@
     }
 
     // Which detail fields apply to a source type: the year only for the
-    // Published types, the access date only for type 4.
+    // Published types; the access date is required for type 4 and allowed
+    // (optional) for types 5-8.
     function getSourceTypeRules(sourceTypeId) {
         const typeId = parseSourceTypeId(sourceTypeId);
         const isPublished = PUBLISHED_SOURCE_TYPE_IDS.includes(typeId);
@@ -129,7 +134,28 @@
             isPublished,
             isUnpublished,
             requiresYear: isPublished,
-            requiresDateAccessed: typeId === DATE_ACCESSED_SOURCE_TYPE_ID
+            requiresDateAccessed: typeId === DATE_ACCESSED_SOURCE_TYPE_ID,
+            allowsDateAccessed: typeId === DATE_ACCESSED_SOURCE_TYPE_ID ||
+                OPTIONAL_DATE_ACCESSED_SOURCE_TYPE_IDS.includes(typeId)
+        };
+    }
+
+    // How the form shows one type-dependent row ('publication_year' or
+    // 'date_accessed'). When the details are locked to a saved data source the
+    // row shows only if that source needs the field or has a value, and nothing
+    // is required or cleared (the saved values are not the user's to change).
+    // Otherwise the row shows when the type allows the field, and a hidden
+    // field is cleared once a known type is chosen.
+    function getDataSourceRowState(sourceTypeId, fieldName, { locked = false, hasValue = false } = {}) {
+        const rules = getSourceTypeRules(sourceTypeId);
+        const isYear = fieldName === 'publication_year';
+        const applies = isYear ? rules.requiresYear : rules.allowsDateAccessed;
+        const mustFill = isYear ? rules.requiresYear : rules.requiresDateAccessed;
+        const show = locked ? (mustFill || hasValue) : applies;
+        return {
+            show,
+            required: mustFill && !locked,
+            clear: !show && !locked && rules.typeId !== null
         };
     }
 
@@ -181,6 +207,11 @@
             if (!dateAccessed) {
                 errors.push(DATA_SOURCE_MESSAGES.dateAccessedRequired);
             } else if (!isValidIsoDate(dateAccessed)) {
+                errors.push(DATA_SOURCE_MESSAGES.dateAccessedFormat);
+            }
+        } else if (rules.allowsDateAccessed) {
+            // Optional for types 5-8, but a value given must be a real date.
+            if (dateAccessed && !isValidIsoDate(dateAccessed)) {
                 errors.push(DATA_SOURCE_MESSAGES.dateAccessedFormat);
             }
         } else if (rules.typeId !== null && dateAccessed) {
@@ -256,7 +287,7 @@
         if (!hasText(normalized.data_source_id)) {
             const rules = getSourceTypeRules(normalized.data_source_type_id);
             if (rules.isUnpublished) normalized.publication_year = '';
-            if (rules.typeId !== null && !rules.requiresDateAccessed) normalized.date_accessed = '';
+            if (rules.typeId !== null && !rules.allowsDateAccessed) normalized.date_accessed = '';
         }
         return normalized;
     }
@@ -349,6 +380,7 @@
         PUBLICATION_FIELD_MAP,
         LEGACY_FIELD_RENAMES,
         getSourceTypeRules,
+        getDataSourceRowState,
         isValidIsoDate,
         validateDataSourceDetails,
         migrateLegacyDataSourceFields,

@@ -390,16 +390,18 @@ function hasFragmentsDetailData(formData) {
 // SamplingEvent.PublicationID_Num points at a DataSourceReference row whose
 // source_type_id is one of the eight DataSourceTypeReference types. Types 1-4
 // are Published (need a publication year), 5-8 Unpublished (must not have
-// one); only type 4 (Public Database or Data Repository) carries an access
-// date. The database enforces the same rules with CHECK constraints
+// one). The access date is required for type 4 (Public Database or Data
+// Repository), optional for types 5-8, and must be blank for types 1-3
+// (db/20261117_relax_date_accessed_for_unpublished.sql). The database
+// enforces the same rules with CHECK constraints
 // (chk_publication_year, chk_date_accessed); the checks here exist to give
 // the user a readable message instead of a constraint error. The rules and
 // messages live in public/js/publication-form-utils.js so the entry form
 // checks exactly what is checked here.
 const {
     PUBLISHED_SOURCE_TYPE_IDS,
-    DATE_ACCESSED_SOURCE_TYPE_ID,
     DATA_SOURCE_MESSAGES,
+    getSourceTypeRules,
     validateDataSourceDetails
 } = require('../public/js/publication-form-utils');
 
@@ -1267,7 +1269,9 @@ function badRequest(message) {
 
 // Inserts a DataSourceReference row from validated readDataSourceInput()
 // values. Publication year / access date are written only for the types that
-// allow them, mirroring the table's CHECK constraints.
+// allow them (the year for types 1-4; the access date for type 4, where it is
+// required, and types 5-8, where it is optional), mirroring the table's CHECK
+// constraints.
 async function createPublication(connection, input, enteredByUserId = null) {
     const sourceTypeId = parseNullableInt(input.sourceTypeId);
     const isPublished = PUBLISHED_SOURCE_TYPE_IDS.includes(sourceTypeId);
@@ -1288,7 +1292,7 @@ async function createPublication(connection, input, enteredByUserId = null) {
         input.journalPublisherOrRepository,
         input.sourceIdentifierOrUrl,
         input.projectOrCollectionName,
-        sourceTypeId === DATE_ACCESSED_SOURCE_TYPE_ID ? input.dateAccessed : null,
+        getSourceTypeRules(sourceTypeId).allowsDateAccessed ? input.dateAccessed : null,
         input.citationText,
         parseNullableInt(enteredByUserId)
     ]);
@@ -4896,6 +4900,7 @@ module.exports._internals = {
     validateDataSourceRules,
     getPublicationInputState,
     listDataSources,
+    createPublication,
     resolvePublicationId,
     hasFragmentsDetailData,
     getOtherPolymerDescription,

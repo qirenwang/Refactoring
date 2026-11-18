@@ -195,12 +195,14 @@
                                inputmode="numeric" placeholder="YYYY">
                     </div>
                     <div class="form-row" id="date-accessed-row" hidden>
-                        <label class="form-label" for="date-accessed">Date Accessed (<span class="required-marker">*</span>):</label>
+                        <label class="form-label" for="date-accessed">Date Accessed<span id="date-accessed-required-marker"> (<span class="required-marker">*</span>)</span>:</label>
                         <div class="publication-field-control">
                             <input type="date" id="date-accessed" name="date_accessed"
                                    class="form-input publication-detail-field"
                                    aria-describedby="date-accessed-help">
-                            <small id="date-accessed-help" class="help-text publication-help-text">
+                            <small id="date-accessed-help" class="help-text publication-help-text"
+                                   data-required-text="The date you accessed the database or repository."
+                                   data-optional-text="Optional. The date you accessed or received the data.">
                                 The date you accessed the database or repository.
                             </small>
                         </div>

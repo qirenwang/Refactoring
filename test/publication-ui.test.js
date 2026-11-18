@@ -147,6 +147,16 @@ test('data source form: mandatory type select plus the ten-field detail block', 
     // Year and access date start hidden; the chosen type decides.
     assert.match(normalizedHtml, /id="publication-year-row" hidden/);
     assert.match(normalizedHtml, /id="date-accessed-row" hidden/);
+    // The access date's (*) sits in its own wrapper so the form can hide it
+    // for the types where the date is optional (5-8).
+    assert.match(
+        normalizedHtml,
+        /Date Accessed<span id="date-accessed-required-marker"> \(<span class="required-marker">\*<\/span>\)<\/span>:<\/label>/
+    );
+    assert.match(
+        normalizedHtml,
+        /id="date-accessed-help"[^>]*data-required-text="[^"]+"[^>]*data-optional-text="Optional\. [^"]+"/
+    );
     assert.match(normalizedHtml, /id="data-source-legacy-notice" role="status" hidden/);
     assert.match(
         normalizedHtml,
@@ -165,7 +175,7 @@ test('data source form: mandatory type select plus the ten-field detail block', 
     assert.doesNotMatch(yearInput, /max=/);
 });
 
-test('source-type rules: year for types 1-4, access date only for type 4', () => {
+test('source-type rules: year for types 1-4; access date required for type 4, allowed for types 4-8', () => {
     assert.deepEqual(
         [1, 2, 3, 4, 5, 6, 7, 8].map(id => getSourceTypeRules(String(id)).requiresYear),
         [true, true, true, true, false, false, false, false]
@@ -174,8 +184,138 @@ test('source-type rules: year for types 1-4, access date only for type 4', () =>
         [1, 2, 3, 4, 5, 6, 7, 8].map(id => getSourceTypeRules(id).requiresDateAccessed),
         [false, false, false, true, false, false, false, false]
     );
+    assert.deepEqual(
+        [1, 2, 3, 4, 5, 6, 7, 8].map(id => getSourceTypeRules(id).allowsDateAccessed),
+        [false, false, false, true, true, true, true, true]
+    );
     assert.equal(getSourceTypeRules('9').typeId, null);
     assert.equal(getSourceTypeRules('').typeId, null);
+    assert.equal(getSourceTypeRules('').allowsDateAccessed, false);
+});
+
+// Runs the real updateDataSourceTypeUi() from form-handler.js against stand-ins
+// for the page-2 elements it touches, and returns what it did to them.
+async function runDataSourceTypeUi({ typeId = '', dataSourceId = '', year = '', dateAccessed = '' } = {}) {
+    const handler = await fs.readFile(path.join(projectRoot, 'public', 'js', 'form-handler.js'), 'utf8');
+    const source = handler.match(/\nfunction updateDataSourceTypeUi\(\) \{[\s\S]*?\n\}\n/);
+    assert.ok(source, 'updateDataSourceTypeUi() not found in form-handler.js');
+
+    const inputs = {
+        publication_year: { value: year, required: false },
+        date_accessed: { value: dateAccessed, required: false }
+    };
+    const row = fieldName => ({ hidden: true, querySelector: () => inputs[fieldName] });
+    const elements = {
+        'data-source-type-id': {
+            value: typeId,
+            selectedOptions: [{ dataset: { status: 'Status', description: 'Description' } }]
+        },
+        'data-source-detail-fields': { hidden: true },
+        'publication-year-row': row('publication_year'),
+        'date-accessed-row': row('date_accessed'),
+        'date-accessed-required-marker': { hidden: false },
+        'date-accessed-help': {
+            textContent: 'required help',
+            dataset: { requiredText: 'required help', optionalText: 'optional help' }
+        },
+        'data-source-type-help': { textContent: 'default help', dataset: {} }
+    };
+    const formData = { data_source_id: dataSourceId };
+    if (year) formData.publication_year = year;
+    if (dateAccessed) formData.date_accessed = dateAccessed;
+
+    new Function('document', 'formData', 'publicationFormUtils', `${source[0]}\nupdateDataSourceTypeUi();`)(
+        { getElementById: id => elements[id] || null },
+        formData,
+        require('../public/js/publication-form-utils')
+    );
+
+    return {
+        formData,
+        detailsHidden: elements['data-source-detail-fields'].hidden,
+        yearRowHidden: elements['publication-year-row'].hidden,
+        yearRequired: inputs.publication_year.required,
+        yearValue: inputs.publication_year.value,
+        dateRowHidden: elements['date-accessed-row'].hidden,
+        dateRequired: inputs.date_accessed.required,
+        dateValue: inputs.date_accessed.value,
+        markerHidden: elements['date-accessed-required-marker'].hidden,
+        dateHelp: elements['date-accessed-help'].textContent,
+        typeHelp: elements['data-source-type-help'].textContent
+    };
+}
+
+test('form: access-date row is required for type 4, optional for types 5-8, hidden for types 1-3', async () => {
+    const repository = await runDataSourceTypeUi({ typeId: '4', year: '2025' });
+    assert.equal(repository.dateRowHidden, false);
+    assert.equal(repository.dateRequired, true);
+    assert.equal(repository.markerHidden, false);
+    assert.equal(repository.dateHelp, 'required help');
+    assert.match(repository.typeHelp, /A publication year is required\. The date you accessed it is required\.$/);
+
+    for (const typeId of ['5', '6', '7', '8']) {
+        const unpublished = await runDataSourceTypeUi({ typeId, year: '2025', dateAccessed: '2026-10-15' });
+        assert.equal(unpublished.dateRowHidden, false, typeId);
+        assert.equal(unpublished.dateRequired, false, typeId);
+        assert.equal(unpublished.markerHidden, true, typeId);
+        assert.equal(unpublished.dateHelp, 'optional help', typeId);
+        // The date typed stays; the year these types must not have is cleared.
+        assert.equal(unpublished.dateValue, '2026-10-15', typeId);
+        assert.equal(unpublished.formData.date_accessed, '2026-10-15', typeId);
+        assert.equal(unpublished.yearRowHidden, true, typeId);
+        assert.equal(unpublished.yearValue, '', typeId);
+        assert.equal('publication_year' in unpublished.formData, false, typeId);
+        assert.match(
+            unpublished.typeHelp,
+            /Unpublished data has no publication year\. The date you accessed it is optional\.$/,
+            typeId
+        );
+    }
+
+    for (const typeId of ['1', '2', '3']) {
+        const published = await runDataSourceTypeUi({ typeId, year: '2025', dateAccessed: '2026-10-15' });
+        assert.equal(published.dateRowHidden, true, typeId);
+        assert.equal(published.dateRequired, false, typeId);
+        // A date typed under another type is dropped, not sent.
+        assert.equal(published.dateValue, '', typeId);
+        assert.equal('date_accessed' in published.formData, false, typeId);
+        assert.equal(published.yearRowHidden, false, typeId);
+        assert.equal(published.yearRequired, true, typeId);
+        assert.equal(published.yearValue, '2025', typeId);
+        assert.match(published.typeHelp, /A publication year is required\.$/, typeId);
+    }
+
+    // No type chosen yet: the detail block stays hidden and nothing typed is lost.
+    const noType = await runDataSourceTypeUi({ year: '2025', dateAccessed: '2026-10-15' });
+    assert.equal(noType.detailsHidden, true);
+    assert.equal(noType.dateRowHidden, true);
+    assert.equal(noType.dateValue, '2026-10-15');
+    assert.equal(noType.yearValue, '2025');
+    assert.equal(noType.typeHelp, 'default help');
+});
+
+test('form: a reused (locked) source shows its access date only when it has one', async () => {
+    const dated = await runDataSourceTypeUi({ typeId: '6', dataSourceId: '12', dateAccessed: '2026-10-15' });
+    assert.equal(dated.detailsHidden, false);
+    assert.equal(dated.dateRowHidden, false);
+    assert.equal(dated.dateRequired, false);
+    assert.equal(dated.markerHidden, true);
+    assert.equal(dated.dateValue, '2026-10-15');
+
+    const undated = await runDataSourceTypeUi({ typeId: '6', dataSourceId: '12' });
+    assert.equal(undated.detailsHidden, false);
+    assert.equal(undated.dateRowHidden, true);
+
+    // Locked fields are never "required" (they are read-only), but a type-4
+    // source keeps its (*) so the label matches what the type demands.
+    const repository = await runDataSourceTypeUi({
+        typeId: '4', dataSourceId: '12', year: '2025', dateAccessed: '2026-10-15'
+    });
+    assert.equal(repository.dateRowHidden, false);
+    assert.equal(repository.dateRequired, false);
+    assert.equal(repository.markerHidden, false);
+    assert.equal(repository.yearRowHidden, false);
+    assert.equal(repository.yearValue, '2025');
 });
 
 const journalArticle = {
@@ -210,8 +350,17 @@ const parityCases = [
     ['type 4 bad access date', { ...journalArticle, data_source_type_id: '4', date_accessed: '2026-02-30' }],
     ['type 4 complete', { ...journalArticle, data_source_type_id: '4', date_accessed: '2026-10-15' }],
     ['type 3 with access date', { ...journalArticle, data_source_type_id: '3', date_accessed: '2026-10-15' }],
+    ['type 5 with access date', {
+        ...journalArticle, data_source_type_id: '5', publication_year: '', date_accessed: '2026-10-15'
+    }],
+    ['type 6 bad access date', {
+        ...journalArticle, data_source_type_id: '6', publication_year: '', date_accessed: '2026-02-30'
+    }],
     ['type 8 with a year', { ...journalArticle, data_source_type_id: '8' }],
     ['type 8 complete', { ...journalArticle, data_source_type_id: '8', publication_year: '' }],
+    ['type 8 complete with access date', {
+        ...journalArticle, data_source_type_id: '8', publication_year: '', date_accessed: '2026-10-15'
+    }],
     ['only a title', { source_title: 'Something' }],
     ['title too long', { ...journalArticle, source_title: 'x'.repeat(501) }]
 ];
@@ -228,6 +377,19 @@ test('form and API give identical data-source messages (new sample)', () => {
     assert.deepEqual(validateDataSourceSelection(journalArticle), []);
     assert.ok(validateDataSourceSelection({ ...journalArticle, data_source_type_id: '8' })
         .includes(DATA_SOURCE_MESSAGES.yearNotAllowed));
+
+    // Access date: optional for the Unpublished types, still refused for types 1-3.
+    const unpublished = { ...journalArticle, data_source_type_id: '5', publication_year: '' };
+    assert.deepEqual(validateDataSourceSelection(unpublished), []);
+    assert.deepEqual(validateDataSourceSelection({ ...unpublished, date_accessed: '2026-10-15' }), []);
+    assert.deepEqual(
+        validateDataSourceSelection({ ...unpublished, date_accessed: '2026-02-30' }),
+        [DATA_SOURCE_MESSAGES.dateAccessedFormat]
+    );
+    assert.deepEqual(
+        validateDataSourceSelection({ ...journalArticle, data_source_type_id: '3', date_accessed: '2026-10-15' }),
+        [DATA_SOURCE_MESSAGES.dateAccessedNotAllowed]
+    );
 });
 
 test('new data source: journal and APA citation are required', () => {
@@ -296,6 +458,7 @@ test('pre-redesign session keys migrate to the new field names', () => {
 });
 
 test('save payload drops a year / access date the chosen type does not allow', () => {
+    // Unpublished: the year goes, the (optional) access date stays.
     const payload = normalizeDataSourcePayload({
         ...journalArticle,
         data_source_type_id: '8',
@@ -303,9 +466,17 @@ test('save payload drops a year / access date the chosen type does not allow', (
         publication_present: 'yes'
     });
     assert.equal(payload.publication_year, '');
-    assert.equal(payload.date_accessed, '');
+    assert.equal(payload.date_accessed, '2026-10-15');
     assert.equal('publication_present' in payload, false);
     assert.deepEqual(getPublicationInputState(payload).newPublicationErrors, []);
+
+    // Types 1-3 never carry an access date: one typed before switching type is dropped.
+    const book = normalizeDataSourcePayload({
+        ...journalArticle, data_source_type_id: '2', date_accessed: '2026-10-15'
+    });
+    assert.equal(book.publication_year, '2025');
+    assert.equal(book.date_accessed, '');
+    assert.deepEqual(getPublicationInputState(book).newPublicationErrors, []);
 
     const repository = normalizeDataSourcePayload({
         ...journalArticle, data_source_type_id: '4', date_accessed: '2026-10-15'
