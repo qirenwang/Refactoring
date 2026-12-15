@@ -1,5 +1,7 @@
 # MicroPlastics Data Entry System - 开发者手册
 
+> **本手册已过时，请勿照此搭建或部署。** 内容停留在 2026 年 2 月的 1.0.0 版，数据库结构、接口和部署步骤之后都改过。请看英文版 [DEVELOPER_MANUAL_EN.md](./DEVELOPER_MANUAL_EN.md)，接手项目请先看 [HANDOVER.md](./HANDOVER.md)。
+
 ## 1. 项目概述
 
 **项目名称**: MicroPlastics Data Entry System (mp-data-entry-nodejs)  

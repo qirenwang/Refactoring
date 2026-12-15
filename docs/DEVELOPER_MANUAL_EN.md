@@ -2,13 +2,17 @@
 
 | | |
 |---|---|
-| **Document version** | 1.2.0 |
-| **Date** | 2026-11-06 |
-| **Supersedes** | 1.1.0 (2026-08-18) |
-| **Application** | `mp-data-entry-nodejs` 1.0.0 (package.json), repository `qirenwang/Refactoring`, branch `comments-20261103` (to be merged into `main`) |
-| **Verified against** | the `comments-20261103` working tree on 2026-11-06 (commit `8c5f194` plus the uncommitted 2026-11-06 batch fixes), the production schema dump `sweetl23_partner_demo_20260818_105317.sql`, and the two 2026-11-05 migrations rehearsed on local MySQL 9.4 and MariaDB 10.6 |
+| **Document version** | 1.4.0 |
+| **Date** | 2026-12-15 |
+| **Supersedes** | 1.3.0 (2026-11-17) |
+| **Application** | `mp-data-entry-nodejs` 1.0.0 (package.json), repository `qirenwang/Refactoring`, branch `main` |
+| **Verified against** | 1.4.0: set-up, bootstrap schema, test counts and release state (§3, §5 introduction, §6.1–6.3, §8, §9.6, §12) on 2026-12-15. 1.3.0: the data-source sections only, against the working tree of branch `date-accessed-optional-unpublished` (based on `main` at `cd47d6a`) on 2026-11-17. Everything else as in 1.2.0: the `comments-20261103` working tree on 2026-11-06 (commit `8c5f194` plus the uncommitted 2026-11-06 batch fixes), the production schema dump `sweetl23_partner_demo_20260818_105317.sql`, and the two 2026-11-05 migrations rehearsed on local MySQL 9.4 and MariaDB 10.6 |
 
-Version 1.1.0 was rewritten from a full audit of the code base and the live database schema. Version 1.2.0 brings it up to date with branch `comments-20261103`: the data-source redesign (eight source types, `DataSourceReference`), the PI's 25-row polymer list, the home-map colours and popups, the sidebar map entry, `DB_PORT` support, the new tests and the removal of the dead files that 1.1.0 listed. **As of 2026-11-06 the two 2026-11-05 migrations and the matching code are not yet deployed**; production still runs the 2026-08-18 state until the release in §9.6 is carried out. Legacy artefacts still present in the repository are listed in §12 so nobody has to rediscover them.
+Version 1.1.0 was rewritten from a full audit of the code base and the live database schema. Version 1.2.0 brings it up to date with branch `comments-20261103`: the data-source redesign (eight source types, `DataSourceReference`), the PI's 25-row polymer list, the home-map colours and popups, the sidebar map entry, `DB_PORT` support, the new tests and the removal of the dead files that 1.1.0 listed. Both 2026-11-05 migrations and the matching code went live on 2026-11-07 (§9.6). Legacy artefacts still present in the repository are listed in §12 so nobody has to rediscover them.
+
+Version 1.3.0 (2026-11-17) changes one rule: `date_accessed` is now optional for the Unpublished source types 5–8 (still required for type 4 and still blank for types 1–3), in the form, the shared validator and the `chk_date_accessed` CHECK, via the new migration `db/20261117_relax_date_accessed_for_unpublished.sql` (§5.3, §6.2, §7.2). Only the data-source sections were re-verified for 1.3.0. **This change is in `main` but not released** (state on 2026-12-15); the release steps are in [HANDOVER.md](HANDOVER.md), Part C.
+
+Version 1.4.0 (2026-12-15) prepares the project for a new maintainer, who starts with [HANDOVER.md](HANDOVER.md). `database_init.sql` is now the complete current schema, so `npm run init-db` builds a working database from nothing (§6.3). `.env` describes the developer's own computer, and production settings live in a separate `.env.production` (§3.1). The release of 2026-11-07 is recorded as done (§9.6).
 
 ---
 
@@ -92,7 +96,7 @@ Refactoring/
 ├── app.js                          # Entry point: middleware, route mounting, startup, outbox worker
 ├── package.json                    # Scripts + dependencies (see §13)
 ├── Dockerfile / docker-compose.yml # Reference container build (production was started by hand, see §9)
-├── database_init.sql               # STALE bootstrap dump (Jun 2025) – not the schema of record (§6.3)
+├── database_init.sql               # Complete current schema + reference data, used by npm run init-db (§6.3)
 ├── Microplastic_sampling_datasheet_v3.xlsx  # PI's datasheet the schema/reference order is modelled on
 │
 ├── config/
@@ -103,7 +107,7 @@ Refactoring/
 ├── routes/
 │   ├── auth.js                     # /auth/* – captcha, login, signup, logout, password reset, account recovery
 │   ├── pages.js                    # EJS page routes
-│   └── api.js                      # /api/* – ~4,660 lines, all data endpoints
+│   └── api.js                      # /api/* – ~4,920 lines, all data endpoints
 ├── services/
 │   ├── emailService.js             # Nodemailer transport + 4 mail functions
 │   └── accountRecoveryOutbox.js    # Durable, lease-based e-mail worker for password-reset mail
@@ -111,17 +115,17 @@ Refactoring/
 │   ├── account-recovery.js         # token hashing, AES-GCM payloads, password policy, base URL
 │   ├── percentage.js               # decimal-safe percentage helpers (tolerance 0.1)
 │   └── sampling-date.js            # year/month/day partial-date normalisation
-├── scripts/                        # CLI tools (§10, §13): backup, migrate, purge, init (stale), check
+├── scripts/                        # CLI tools (§10, §13): init, check, backup, migrate, purge
 ├── db/
-│   ├── 2026MMDD_*.sql              # 18 idempotent migrations (§6)
+│   ├── 2026MMDD_*.sql              # 19 idempotent migrations (§6)
 │   ├── sweetl23_partner_demo_202601181155.sql  # Jan-2026 seed dump (pre-refactor baseline)
 │   └── backups/                    # scripts/backup-database.js output – git-ignored
 ├── views/                          # EJS pages (standalone HTML each), partials/, data_forms/ (formpage2–5)  (§7)
 ├── public/
 │   └── css/  js/  assets/          # static files served by express.static (§7)
-├── test/                           # 21 node --test files (§8)
+├── test/                           # 24 node --test files (§8)
 ├── Testing/                        # manual QA artefacts: bug report, Excel verification toolkit (python; pre-2026-11 table names, §12)
-├── docs/                           # this manual (EN + ZH), quick starts, env template
+├── docs/                           # HANDOVER.md, this manual (ZH version outdated), quick starts, env template
 ├── img/                            # unnamed.png only – referenced nowhere, not served (§12)
 ├── developer_manual/               # pandoc exports of this manual – git-ignored (§14)
 └── uploads/  logs/  controllers/   # empty directories
@@ -164,31 +168,40 @@ Copy `docs/env.template.txt` to `.env` in the project root. Complete list of var
 | `SESSION_TIMEOUT` | middleware/auth.js, session, auth, api | seconds; `parseInt(x)*1000 \|\| 1800000` → 30 min if unset or non-numeric |
 | `COOKIE_HTTP_ONLY` | config/session.js | `true` unless the literal string `false` |
 | `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME` | config/database.js and every script | app defaults `localhost` / `root` / `mysql` / `sweetl23_partner_demo`; `backup-database.js` has no defaults and requires `DB_NAME` |
-| `DB_PORT` | config/database.js, `scripts/backup-database.js`, `scripts/update-database.js`, `scripts/purge-data-entered-before.js` | `3306` when unset; the production container must leave it unset or set `3306` (§9.5). `scripts/check-database.js` and `scripts/init-database.js` ignore it and always connect on 3306 |
+| `DB_PORT` | config/database.js and every script in `scripts/` | `3306` when unset; the production container must leave it unset or set `3306` (§9.5) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` | services/emailService.js | port 465 → implicit TLS, otherwise STARTTLS required; transport is verified at import time |
 | `ADMIN_EMAIL_1/2/3` | emailService (contact form recipients) | `ADMIN_EMAIL_1` falls back to `SMTP_USER` |
 | `PUBLIC_BASE_URL` | utils/account-recovery.js | reset-link origin; derived from the request in development, **required in production** |
 | `ACCOUNT_RECOVERY_ENCRYPTION_KEY` | utils/account-recovery.js | AES-256-GCM key for outbox payloads; falls back to `SESSION_SECRET`; **throws in production if both unset** |
 | `ACCOUNT_RECOVERY_POLL_INTERVAL_MS` | services/accountRecoveryOutbox.js | `5000` |
-| `GEOCODING_BASE_URL`, `GEOCODING_USER_AGENT`, `GEOCODING_CONTACT_EMAIL` | routes/api.js (`/api/geocode/address`) | Nominatim defaults; **not in env.template.txt** |
-| `PRUNE_DATABASE_BACKUPS` | scripts/backup-database.js | when exactly `true`, deletes older dumps after a successful backup; **not in the template** |
+| `GEOCODING_BASE_URL`, `GEOCODING_USER_AGENT`, `GEOCODING_CONTACT_EMAIL` | routes/api.js (`/api/geocode/address`) | Nominatim defaults; commented out in the template |
+| `PRUNE_DATABASE_BACKUPS` | scripts/backup-database.js | when exactly `true`, deletes older dumps after a successful backup; commented out in the template |
 
 `COOKIE_SECURE` appears in some `.env` files but is dead: `config/session.js` hard-codes `secure: false`.
 
-`dotenv` never overrides a variable that is already set in the environment, so `DB_*` values given on the command line win over `.env`. The repository's `.env` points at the **production** database; every local run against a test database must therefore pass all five `DB_*` variables explicitly (§3.4).
+**`.env` describes your own computer.** The template points at a local database (`DB_HOST=127.0.0.1`). Never put the production database there: the outbox worker of a local app (§4.6) would take password-reset jobs of real users.
+
+Release steps that need production read a second file, `.env.production`, holding only the five `DB_*` values. It is git-ignored and is used only when a command names it:
+
+```bash
+node --env-file=.env.production scripts/backup-database.js
+```
+
+`dotenv` never overrides a variable that is already set, so values from `--env-file` or from the command line win over `.env`.
 
 ### 3.2 Local development
 
 ```bash
-npm install
+npm ci
+npm run init-db    # create the tables in an empty local database (§6.3)
 npm run dev        # nodemon app.js on PORT (default 3001)
 npm start          # node app.js
-npm test           # 21 test files (122 tests), no database needed
+npm test           # 24 test files (193 tests), no database needed
 ```
 
-The local port defaults to 3001 so it does not collide with a production-style container on 3000.
+The full set-up, with the expected result of each step, is in [HANDOVER.md](HANDOVER.md), Part A.
 
-Run all four with the five `DB_*` variables pointing at a local server (§3.4). The repository `.env` points at production: `npm run dev`/`npm start` connect to it, and several test files load `routes/api.js`, which creates a mysql2 pool from it (§8).
+The local port defaults to 3001 so it does not collide with a production-style container on 3000.
 
 ### 3.3 Database access
 
@@ -199,20 +212,20 @@ Run all four with the five `DB_*` variables pointing at a local server (§3.4). 
 
 ### 3.4 Local test databases
 
-Two throwaway servers are used on the main dev Mac. Both are started by hand on a loopback-only port with a scratch data directory outside the repository, are never registered as system services, and are loaded from the latest `db/backups/*.sql` dump (the dump contains `CREATE DATABASE`/`USE sweetl23_partner_demo`).
+For everyday work, `npm run init-db` on your normal local server is enough. The two throwaway servers below are for working with a copy of real data and for rehearsing migrations, as done on the previous maintainer's Mac. Both are started by hand on a loopback-only port with a scratch data directory outside the repository, are never registered as system services, and are loaded from the latest `db/backups/*.sql` dump (the dump contains `CREATE DATABASE`/`USE sweetl23_partner_demo`).
 
 | | MySQL 9.4 — everyday local DB | MariaDB 10.6 — migration rehearsal on the production engine |
 |---|---|---|
 | Binaries | `/usr/local/mysql/bin` (not on `PATH`; a system instance already owns 3306) | native Apple-silicon Homebrew at `/opt/homebrew`, formula `mariadb@10.6` (keg-only, but linked on this Mac, so the bare `mysqld`, `mysql` and `mysqladmin` on `PATH` are MariaDB 10.6); the init script is `/opt/homebrew/opt/mariadb@10.6/scripts/mariadb-install-db` (not on `PATH`) |
 | Address | `127.0.0.1:33306` | `127.0.0.1:33307` |
 | Set-up | `/usr/local/mysql/bin/mysqld --no-defaults --initialize-insecure --datadir=<scratch>/data`, then start `/usr/local/mysql/bin/mysqld --no-defaults --datadir=<scratch>/data --port=33306 --bind-address=127.0.0.1 --socket=<short dir>/mysql.sock --mysqlx=OFF`. Always type the full path: a bare `mysqld` starts MariaDB, not MySQL 9.4. macOS socket paths must stay under ~100 characters, so symlink a short `/tmp` directory to the scratch folder | initialise a scratch data directory with `/opt/homebrew/opt/mariadb@10.6/scripts/mariadb-install-db` and start `mariadbd` with `--no-defaults`, that data directory, `--port=33307 --bind-address=127.0.0.1` and a short socket path; do **not** use `brew services` (it would register a background service with the default configuration) |
-| Loading a dump | replace `date NOT NULL DEFAULT current_timestamp()` with `date NOT NULL` first (a MariaDB-only default MySQL rejects) | loads unchanged |
+| Loading a dump | first replace ` date NOT NULL DEFAULT current_timestamp()` with ` date NOT NULL`, and ` date DEFAULT current_timestamp()` with ` date DEFAULT NULL` (MariaDB-only defaults that MySQL rejects) | loads unchanged |
 | Why | runs the app and the browser checks | MariaDB-only behaviour (e.g. the collation failure in §6.2) only shows up here |
 
 Rules that keep these runs away from production:
 
-- **Always pass `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` and `DB_NAME` explicitly** for the app, scripts and harnesses — the repository `.env` points at production and `dotenv` only fills in what is missing. Example: `DB_HOST=127.0.0.1 DB_PORT=33306 DB_USER=… DB_PASS=… DB_NAME=sweetl23_partner_demo node scripts/update-database.js db/<file>.sql`. Use a throwaway local account, never a real password. `scripts/check-database.js` and `scripts/init-database.js` ignore `DB_PORT` and always connect on 3306, so they cannot reach these two servers.
-- The application pool honours `DB_PORT`, so the app itself can run against a local server. The local `.claude/launch.json` has a `sweetlab-localdb` profile that starts `node app.js` on `PORT=3001` with `NODE_ENV=development` and the five `DB_*` variables pointing at `127.0.0.1:33306`. `.claude/` is untracked but **not** git-ignored: never stage it with `git add -A`/`git add .` (it holds that profile's throwaway password and session notes). Adding `.claude/` to `.gitignore` is an open follow-up (§12).
+- **Always pass `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` and `DB_NAME` explicitly** for the app, scripts and harnesses — `dotenv` only fills in what is missing, so anything you leave out comes from `.env`. Example: `DB_HOST=127.0.0.1 DB_PORT=33306 DB_USER=… DB_PASS=… DB_NAME=sweetl23_partner_demo node scripts/update-database.js db/<file>.sql`. Use a throwaway local account, never a real password.
+- The application pool honours `DB_PORT`, so the app itself can run against a local server. On the previous maintainer's Mac, `.claude/launch.json` (local, git-ignored) has a `sweetlab-localdb` profile that starts `node app.js` on `PORT=3001` with `NODE_ENV=development` and the five `DB_*` variables pointing at `127.0.0.1:33306`.
 - Logging in locally still needs the CAPTCHA, so a person types it in the browser (or use the session-stub harness in §8).
 - The dumps hold real user data: keep the scratch directories outside the repository, stop the servers with `/usr/local/mysql/bin/mysqladmin … shutdown` (MySQL) and `mariadb-admin … shutdown` (MariaDB), and delete the data directories when done.
 
@@ -278,9 +291,9 @@ Password policy (`utils/account-recovery.js:88`): ≥ 8 characters with lower-ca
 
 There is no layout file and no `pageSpecificJS` mechanism (both were removed on 2026-11-06); every rendered view hard-codes its own `<script>` tags. `/home` passes `currentPage: 'home'`, which highlights the sidebar's **Interactive Map** entry.
 
-### 4.4 API (`routes/api.js`, ~4,660 lines)
+### 4.4 API (`routes/api.js`, ~4,920 lines)
 
-All responses are JSON `{ success, message?, data?, errors? }`. Auth = `requireAuth`. The router has 28 registrations (the two data-source routes each answer on two paths); the tables below list all of them. Removed on this branch: `POST /api/test-save` (unauthenticated session echo), `POST /api/add-test-location-data` (seeded test rows) and a second, shadowed `GET /api/map-data`.
+All responses are JSON `{ success, message?, data?, errors? }`. Auth = `requireAuth`. The router has 29 registrations (the two data-source routes each answer on two paths); the tables below list all of them. Removed on this branch: `POST /api/test-save` (unauthenticated session echo), `POST /api/add-test-location-data` (seeded test rows) and a second, shadowed `GET /api/map-data`.
 
 **Health / diagnostics**
 
@@ -318,7 +331,8 @@ The listing (`listDataSources`) and the save-time check (`resolvePublicationId`)
 | Method | Path | Auth | Purpose |
 |---|---|---|---|
 | GET | `/api/locations` | – | drop-down list; filtered by `UserCreated` **only when a session exists** |
-| POST | `/api/locations` | ✔ | create; needs coordinates **or** full address **or** ZIP; duplicate name → friendly error |
+| POST | `/api/locations` | ✔ | create; needs coordinates **or** full address **or** ZIP; duplicate name → friendly error. Used by the My Locations page |
+| POST | `/api/locations/check` | ✔ | the same validation and duplicate-name check without writing anything; page 1 of the form calls it on Continue (§7.2) |
 | GET | `/api/my-locations` | ✔ | current user's locations |
 | GET | `/api/check-location-exists` | – | name uniqueness check |
 | GET | `/api/geocode/address` | ✔ | server-side Nominatim forward geocode (8 s timeout, 429 → "temporarily busy") |
@@ -345,11 +359,12 @@ The listing (`listDataSources`) and the save-time check (`resolvePublicationId`)
 | POST | `/api/upload-file-data` | ✔ | multer upload (`dataFile`, csv/xlsx/json ≤ 10 MB) — acknowledges only |
 | GET | `/api/download-template` | ✔ | CSV template |
 
-**`POST /api/save-form-data` transaction** (`api.js:1864-2380`):
+**`POST /api/save-form-data` transaction** (`api.js:2061-2600`):
 
 ```
 pre-checks: validatePercentageGroups, validateNewSaveRules({ requireDataSource: true }), normalizeSamplingEventDates
 BEGIN
+ 0. Location             only for a new page-1 location (location_type 'new' + new_location); its id is used below
  1. DataSourceReference  resolvePublicationId(): the selected data_source_id (400 "no longer exists" / "This data source is
                          not one of yours…" unless it passes MY_DATA_SOURCE_CONDITION), or INSERT a new row
                          (id = MAX+1 via nextTableId(), EnteredBy = session user); no data source → 400
@@ -358,13 +373,13 @@ BEGIN
  4. MicroplasticsInSample (only if microplastics data present; id = MAX+1) → MicroplasticsPolymerDetails via insertPolymerDetails()
  5. FragmentsInSample     (only if fragments data present; id = MAX+1)      → FragmentsPolymerDetails
  6. detail rows via insertDetailRows(): FragmentsColor/Form/Opacity/Purposes, MicroplasticsColor/Opacity/Size/Form(shape)/Form(texture)
-COMMIT → { success, samplingEventId, sampleDetailsId, publicationId, dataSourceId }   (the last two are the same id)
+COMMIT → { success, samplingEventId, sampleDetailsId, publicationId, dataSourceId, locationId, locationName, locationCreated }   (publicationId = dataSourceId)
 ROLLBACK on error → status error.statusCode || 500 (stack only in development)
 ```
 
 Polymer inserts assert the schema before writing (`assertDecimalPercentageStorage`, `assertAutoIncrementColumn`, `assertPolymerOtherDescColumn`, `assertSubmittedPolymerTotal`) and read the rows back afterwards (`assertStoredPolymerDetails`).
 
-**Edit flow** (`GET` then `PUT /api/my-samples/:id/form-data`): `buildSampleFormData()` joins `SampleDetails ⋈ SamplingEvent ⋈ DataSourceReference ⋈ Location ⋈ MediaType ⋈ WaterEnvType ⋈ Units_Ref×4` (gated on ownership), flattens to the form's snake_case keys (the data source as `data_source_id`, `data_source_type_id` and the other detail field names), then loads the two `*InSample` rows, polymer fields (`loadPolymerFieldsForForm`) and each detail group (`loadDetailRowsForForm`). `PUT` validates (`includeLegacyColumnGroups: false`; `validateNewSaveRules` **without** `requireDataSource`), then in one transaction: ownership check → `resolvePublicationId` (same ownership rule as a new sample) → `UPDATE SamplingEvent` → `UPDATE SampleDetails` → `upsertChildRow` for both `*InSample` → `replacePolymerDetails` ×2 → nine `replaceDetailRows` configs. **An omitted detail group is left untouched; an explicitly submitted `[]` clears it.** Shape and texture share `MicroplasticsFormDetails`, so both must be sent together (400 otherwise). Data source on edit: a payload without any data-source field keeps the sample's current one; a sample that has a data source cannot lose it (400 "…cannot be removed"); a legacy sample saved before data sources became mandatory may stay without one, and the response then carries `notice: 'This sample has no data source yet…'`.
+**Edit flow** (`GET` then `PUT /api/my-samples/:id/form-data`): `buildSampleFormData()` joins `SampleDetails ⋈ SamplingEvent ⋈ DataSourceReference ⋈ Location ⋈ MediaType ⋈ WaterEnvType ⋈ Units_Ref×4` (gated on ownership), flattens to the form's snake_case keys (the data source as `data_source_id`, `data_source_type_id` and the other detail field names), then loads the two `*InSample` rows, polymer fields (`loadPolymerFieldsForForm`) and each detail group (`loadDetailRowsForForm`). `PUT` validates (`includeLegacyColumnGroups: false`; `validateNewSaveRules` **without** `requireDataSource`), then in one transaction: insert of a new page-1 location, if there is one → ownership check → `resolvePublicationId` (same ownership rule as a new sample) → `UPDATE SamplingEvent` → `UPDATE SampleDetails` → `upsertChildRow` for both `*InSample` → `replacePolymerDetails` ×2 → nine `replaceDetailRows` configs. **An omitted detail group is left untouched; an explicitly submitted `[]` clears it.** Shape and texture share `MicroplasticsFormDetails`, so both must be sent together (400 otherwise). Data source on edit: a payload without any data-source field keeps the sample's current one; a sample that has a data source cannot lose it (400 "…cannot be removed"); a legacy sample saved before data sources became mandatory may stay without one, and the response then carries `notice: 'This sample has no data source yet…'`.
 
 `module.exports._internals` exposes the pure helpers used by the tests (`getFragmentDebrisCount`, `buildFragmentCountColumns`, `validateNumericRanges`, `validateNewSaveRules`, `validateDataSourceRules`, `getPublicationInputState`, `listDataSources`, `resolvePublicationId`, `insertPolymerDetails`, `replacePolymerDetails`, `loadPolymerFieldsForForm`, …). Data-source input is read under the new field names first, with the pre-redesign `publication_*` names as fallbacks (`DATA_SOURCE_FIELD_ALIASES`).
 
@@ -403,7 +418,7 @@ Started once from `app.listen`'s callback (`startAccountRecoveryOutboxWorker`). 
 
 ## 5. Database Schema
 
-Source of truth: the latest dump in `db/backups/` (currently `sweetl23_partner_demo_20260818_105317.sql`, 40 tables, InnoDB, `utf8mb4_unicode_ci`) **plus the two 2026-11-05 migrations** (§6.2). This section describes the schema after those migrations; until they are deployed (§9.6), production still has `Publications` / `PubSource_Ref` and the 20-row polymer list. The migrations only rename and extend tables, so the count stays at 40. `database_init.sql` and the January-2026 seed dump are **not** current (§6.3).
+Source of truth: `database_init.sql` (40 tables, InnoDB, `utf8mb4_unicode_ci`), which contains every migration up to and including `20261117_relax_date_accessed_for_unpublished.sql` (§6.3). Until that last migration is released (§9.6), production differs from it in one rule: the old `chk_date_accessed` allows an access date for type 4 only. The January-2026 dump in `db/` is **not** current.
 
 ### 5.1 Table inventory
 
@@ -468,13 +483,13 @@ Delete rules: parent links from `SamplingEvent`/`SampleDetails`/`*InSample` upwa
 | `journal_publisher_or_repository` | mediumtext NULL | was `Journal` |
 | `source_identifier_or_url` | varchar(500) NULL | DOI, ISBN, report number, dataset ID or URL |
 | `project_or_collection_name` | varchar(255) NULL | associated project or collection |
-| `date_accessed` | date NULL | required for type 4 (Public Database or Data Repository), must be NULL otherwise |
+| `date_accessed` | date NULL | required for type 4 (Public Database or Data Repository), optional for types 5–8 (Unpublished), must be NULL for types 1–3 (since 1.3.0 / `20261117_relax_date_accessed_for_unpublished.sql`; before that it had to be NULL for every type but 4) |
 | `citation_text` | mediumtext NULL | was `FullCitation_APA`; complete APA citation |
 | `PubSource_Legacy` | mediumtext NULL | the pre-2026-11 `PubSource_Ref` code of migrated rows (appended as ` [PubSource_Ref n]` when the column already held a different value); NULL on new rows |
 | `EnteredBy` → `users` | int NULL | who entered the source; drives the per-user reuse list. Migrated rows were back-filled when every event citing the source belongs to one user; otherwise NULL |
 | `DateEntered` | date NOT NULL default now | |
 
-CHECK constraints (the PI's rules, MariaDB syntax): `chk_publication_year` — `(source_type_id IN (1,2,3,4) AND publication_year IS NOT NULL) OR (source_type_id IN (5,6,7,8) AND publication_year IS NULL)`; `chk_date_accessed` — `(source_type_id = 4 AND date_accessed IS NOT NULL) OR (source_type_id <> 4 AND date_accessed IS NULL)`. Authors/organisation, journal/publisher/repository and the citation are nullable in the database but required by the application for every new data source (§7.2).
+CHECK constraints (the PI's rules, MariaDB syntax): `chk_publication_year` — `(source_type_id IN (1,2,3,4) AND publication_year IS NOT NULL) OR (source_type_id IN (5,6,7,8) AND publication_year IS NULL)`; `chk_date_accessed` — `(source_type_id = 4 AND date_accessed IS NOT NULL) OR (source_type_id IN (5,6,7,8)) OR (source_type_id IN (1,2,3) AND date_accessed IS NULL)` (relaxed for types 5–8 by `20261117_relax_date_accessed_for_unpublished.sql`; T1 created it as `(source_type_id = 4 AND date_accessed IS NOT NULL) OR (source_type_id <> 4 AND date_accessed IS NULL)`). Authors/organisation, journal/publisher/repository and the citation are nullable in the database but required by the application for every new data source (§7.2).
 
 **DataSourceTypeReference** (was `PubSource_Ref`) — PK `source_type_id` (was `PubSourceUniqueID`; 1–8, fixed), `SortOrder` (10–80), `source_type_name` varchar(100) NOT NULL (was `PubSourceLabel`), `publication_status` varchar(20) NOT NULL with CHECK `chk_source_type_publication_status` (`'Published'` / `'Unpublished'`), `description` varchar(255) NOT NULL (was `PubSourceDescription`), `DateEntered`. The eight rows are listed in §5.4.
 
@@ -556,7 +571,7 @@ All measurement columns were unified to `DECIMAL(12,6)` on 2026-08-11 (six integ
 
 To reorder or add an option no code changes: `UPDATE Purpose_Ref SET SortOrder = 35 WHERE Purpose_Code = '…';` or `INSERT INTO PolymerType_Ref (Polymer_Code, Polymer_FullName, RecycleCode, Category, CommonApplications, ClassificationNotes, SortOrder) VALUES ('PEEK', 'Polyether ether ketone', NULL, 'Plastic polymer', '…', '…', 165);`. Never renumber IDs — sample rows reference them. On the AUTO_INCREMENT tables (`PolymerType_Ref`, `Purpose_Ref`, `ColorType_Ref`, `Form_Ref`, `SizeClass_Ref`) leave the ID to the database; the others need an explicit unused ID (MAX+1). A row left at `SortOrder = 0` sorts **first**, on purpose, as a reminder to assign a value. `Polymer_Code` doubles as the form field suffix — lower-cased, non-alphanumerics replaced by `_` (`mp_polymer_pet`, `fragment_polymer_pet`) — so it must stay unique after that normalisation; the code `OTHER` (normalised `other`) is special-cased in the application (it gets the "Describe the other polymer(s)" box) and must not be renamed. `Polymer_AltCodes`, `ClassificationNotes` and `CommonApplications` are shown as the polymer row's hover text on form page 5.
 
-Removing an option: `DELETE` works only while no sample row references it (RESTRICT FKs) — this is how the polymer v2 migration retires the five dropped polymers, which is why the 2026-11 release purges old sample data before running it (§9.6). Once real data references an option, retire it with a soft-delete flag plus "keep it visible on samples that already use it" logic instead of deleting — that logic does not exist yet (see §12).
+Removing an option: `DELETE` works only while no sample row references it (RESTRICT FKs) — this is how the polymer v2 migration retires the five dropped polymers, which is why the 2026-11-07 release purged the old samples before running it. Once real data references an option, retire it with a soft-delete flag plus "keep it visible on samples that already use it" logic instead of deleting — that logic does not exist yet (see §12).
 
 ---
 
@@ -566,7 +581,8 @@ Removing an option: `DELETE` works only while no sample row references it (RESTR
 
 - One SQL file per change in `db/`, named `YYYYMMDD_description.sql`, applied with `node scripts/update-database.js db/<file>.sql` (the runner refuses paths outside `db/` or without `.sql`, connects with `charset: 'utf8mb4'`, executes the file as a single multi-statement query, stops at the first error, and does not print `SELECT` results — run the pre-flight/post-check queries by hand, e.g. in phpMyAdmin, if you want to see them). If you must use the `mysql`/`mariadb` CLI instead, pass `--default-character-set=utf8mb4`: a latin1 connection fails mid-way on the `COLLATE utf8mb4_unicode_ci` clauses of `20261105_redesign_data_source_tables.sql`.
 - **There is no migration ledger.** Every migration is written to be idempotent (INFORMATION_SCHEMA guards, `IF(...)` + `PREPARE/EXECUTE`, "only rows still at default" back-fills) so re-running is a no-op.
-- Migrations are run **from a developer machine against the production database** (needs the Remote MySQL whitelist), never inside the container. Always `node scripts/backup-database.js` first.
+- Migrations are run **from a developer machine against the production database** (needs the Remote MySQL whitelist), never inside the container: `node --env-file=.env.production scripts/update-database.js db/<file>.sql`. Always back up first.
+- Make the same change in `database_init.sql`, so that a new database starts with the current schema.
 - Each file's header states its deploy order relative to the code. Two patterns exist: *migration first* (adds columns the new code needs) and *code first* (drops columns the old code still reads).
 
 ### 6.2 Migration list (chronological)
@@ -590,9 +606,10 @@ Removing an option: `DELETE` works only while no sample row references it (RESTR
 | `20260815_merge_fragment_purpose_counts.sql` | `FragmentsInSample.FragLargerThan5mm_Count`, back-fill, drop `PurposeKnown/Unknown_Count` | **code first** (`api.js`, `form-handler.js`, `formpage5.ejs`, `mp_style.css`), then migration |
 | `20260817_add_reference_sort_order.sql` | `SortOrder` on the ten reference tables + back-fill (§5.4). **Do not re-run after the next migration**: it still targets `PubSource_Ref` and fails once that table is renamed | **migration first**, then `routes/api.js` |
 | `20261105_redesign_data_source_tables.sql` ("T1") | data-source redesign, details below | **migration first, code in the same maintenance window** (§9.6) |
-| `20261105_polymer_table_v2.sql` ("T3") | the PI's 25-row polymer list, details below | after T1 and the deploy-day purge; then code (§9.6) |
+| `20261105_polymer_table_v2.sql` ("T3") | the PI's 25-row polymer list, details below | after T1 (with a purge in between on 2026-11-07, so that the five retired polymers could be deleted), then code |
+| `20261117_relax_date_accessed_for_unpublished.sql` | relaxes `chk_date_accessed` so `date_accessed` is optional for types 5–8, and updates the column comment; details below | **migration first**, then `publication-form-utils.js` + `routes/api.js`, `form-handler.js`, `formpage2.ejs` (needs T1) |
 
-The first sixteen have been applied to production (last on 2026-08-18). **The two 2026-11-05 migrations are not yet applied** (as of 2026-11-06); run them in the order T1 → purge → T3 given in §9.6, not in file-name order.
+State of production on 2026-12-15: the first sixteen were applied by 2026-08-18, the two 2026-11-05 migrations on 2026-11-07. **`20261117_relax_date_accessed_for_unpublished.sql` is not applied yet** (§9.6).
 
 **`20261105_redesign_data_source_tables.sql` (T1)** — PI request Comments-20261103; every step is guarded, so a re-run is a no-op.
 1. Self-check before any change: if a data source that is or will be on a Published type (1–4) has no year, the run aborts with `Table '<db>.ABORTED - type 1-4 data source has no Year - fill Year first' doesn't exist` (the file selects from a non-existent table because `SIGNAL` needs a stored program). On the current production schema `Publications.Year` is `INT NOT NULL`, so this only guards a NULL-able year column (e.g. after an earlier failed run).
@@ -601,25 +618,28 @@ The first sixteen have been applied to production (last on 2026-08-18). **The tw
 4. Column renames/additions to the ten PI fields plus `PubSource_Legacy` and `EnteredBy` (§5.3); `source_title` back-filled, then made NOT NULL; `EnteredBy` back-filled from `SamplingEvent.UserSamplingID`.
 5. The six type rows are rewritten in place to the PI's types 1–6 (`SortOrder` = ID × 10), 7–8 inserted, `publication_status` added.
 6. FKs: `FK_DataSource_SourceType` (no `ON UPDATE`/`ON DELETE` clause), `FK_DataSource_EnteredBy` (→ `users`, ON UPDATE CASCADE ON DELETE SET NULL), and `FK_Event_Publication` dropped and re-created identically around the parent-column rename (ON UPDATE CASCADE) so the rename behaves the same on MariaDB 10.6 and MySQL 8+.
-7. CHECKs `chk_publication_year`, `chk_date_accessed`, `chk_source_type_publication_status`; a pre-check `SELECT` shows violating rows (expect zero).
+7. CHECKs `chk_publication_year`, `chk_date_accessed` (at that time: access date only for type 4; relaxed later by `20261117_relax_date_accessed_for_unpublished.sql`), `chk_source_type_publication_status`; a pre-check `SELECT` shows violating rows (expect zero).
 
 Collation: the non-breaking-space variable used by the `source_title` back-fill is declared `CONVERT(X'C2A0' USING utf8mb4) COLLATE utf8mb4_unicode_ci`. Without the `COLLATE`, MariaDB 10.6 stops with "Illegal mix of collations … for operation 'replace'" after the renames, leaving the database half-migrated; MySQL 9.4 does not reproduce it. This was proven on 2026-11-06 by running the unfixed file against a MariaDB 10.6.28 copy of the 2026-08-18 dump; the fixed file then passed the full release sequence (backup → T1 → purge → T3, then T1 and T3 re-run) on MariaDB 10.6, and T1 → T3 → T1 re-run on MySQL 9.4 (§3.4). The abort of the self-check was also confirmed on MariaDB (year set to NULL → stop before any change, schema unchanged).
 
 The old `routes/api.js` reads `PubSource_Ref` / `Publications` and fails with "Table … doesn't exist" against a migrated database; the new `routes/api.js` fails the same way against an un-migrated one — hence one maintenance window for both.
+
+**`20261117_relax_date_accessed_for_unpublished.sql`** — rule change of 2026-11-17: an access date may now be given (but need not be) for Unpublished sources (types 5–8). It drops and re-creates `chk_date_accessed` with the definition in §5.3 (same name) and updates the `date_accessed` column comment; no data and nothing else in the schema is touched. A self-check runs first and aborts, before anything is changed, if an existing row would break the new rule (the same `ABORTED - …` device as T1; it can only fire where the constraint is missing). The DROP is guarded, the ADD is not, so anything unexpected fails loudly. A re-run is safe: it re-creates the same constraint and comment. If a run stops between the DROP and the ADD (e.g. a lost connection) the table is left without the constraint until the file is run again, so check `INFORMATION_SCHEMA.CHECK_CONSTRAINTS` after the run; the application's own validation enforces the rule in the meantime. Rehearsed on 2026-11-17 on local MariaDB 10.6.28 and MySQL 9.4.0 (first run, re-run, abort path, and the application's own insert before and after). Run it **before** deploying the matching code: the old schema rejects a type 5–8 row with an access date, which the new form and API accept. The old code keeps working against the relaxed schema (it simply never sends such a date). Covered by `test/date-accessed-relaxed-migration.test.js`.
 
 **`20261105_polymer_table_v2.sql` (T3)** — replaces the 20-row list with the PI's 25 rows.
 - Adds `Polymer_AltCodes`, `CommonApplications`, `ClassificationNotes`.
 - Updates the 15 continuing rows **in place** (matched by old or new code, only while `CommonApplications` IS NULL), so their `PolymerUniqueID` — the FK target of both polymer-details tables — never changes. Only PETE → PET changes a form field name (`mp_polymer_pete` → `mp_polymer_pet`); Rubber/Bitumen/Other only change case, which the field-name normalisation ignores. `PolymerType_Legacy = 'PETE'` snapshots on saved detail rows are rewritten to `'PET'`, because the edit-sample loader refuses a snapshot that disagrees with its reference code.
 - Inserts CA, PBT, PE, PTFE, PU, SAN, MIX, UNKNOWN, RTB, OSM with MAX+1 IDs, each skipped if its code exists.
 - `SortOrder` = PI No. × 10; `RecycleCode` 1–6 on PET … PS, NULL elsewhere.
-- Deletes PLA, PB, PE_UHMW, HIPS, EPS only when no `FragmentsPolymerDetails` / `MicroplasticsPolymerDetails` row references them; a referenced one is kept at `SortOrder` 1010–1050 and stays selectable. In the 2026-08-18 backup all five are still referenced (events 197–200), hence the purge before T3 in §9.6.
+- Deletes PLA, PB, PE_UHMW, HIPS, EPS only when no `FragmentsPolymerDetails` / `MicroplasticsPolymerDetails` row references them; a referenced one is kept at `SortOrder` 1010–1050 and stays selectable. In the 2026-08-18 backup all five are still referenced (events 197–200), hence the purge before T3 in the 2026-11-07 release.
 - Post-check: `SELECT COUNT(*) FROM PolymerType_Ref` = 25 when all five were deleted. The new list appears on the form immediately (the API reads it per request); deploy `data-summary-utils.js`, `form-handler.js` and `routes/api.js` from the same commit for the label polish, hover help and CSV template header.
 
 ### 6.3 Bootstrap files — status
 
-- **`database_init.sql`** (repo root, run by `npm run init-db`): a June-2025 phpMyAdmin dump that was partly hand-edited. It still creates the dropped `PackagesInSample`, lacks all ten detail tables (`FragmentsPurposes` included), `DataSourceReference` (or its old name `Publications`), `contact_submissions` and nine of the ten `SortOrder` reference tables (`PolymerType_Ref` and `DataSourceTypeReference` among them; only `Units_Ref` is there), has no `SortOrder`, and declares `Location.UserCreated` as text. **A database built from it cannot serve the current application.** Regenerating it from the migrated schema is an open follow-up (§12). `scripts/init-database.js` additionally prints a success banner about tables and users it does not create. Treat both as legacy.
+- **`database_init.sql`** (repo root, run by `npm run init-db`): the complete current schema and the 430 reference rows, with no accounts, locations or samples. It was generated on 2026-12-15 by replaying the November migrations and `20261117_…` on the production backup of 2026-11-07. The result was compared table by table with that replay, and its reference lists with the live site's `/api/references`; both matched. It loads on MariaDB 10.6 and MySQL 9.4. One spelling differs from production: nine date columns use `DEFAULT (curdate())` instead of `DEFAULT current_timestamp()`, which MySQL rejects for a date.
+- **`scripts/init-database.js`** creates the database if needed and runs that file. It stops without changing anything when the database already has tables, so it cannot damage production.
 - **`db/sweetl23_partner_demo_202601181155.sql`**: the January-2026 pre-refactor snapshot (26 tables, package family, no publications/methods/opacity/etc.). Useful as a migration-rehearsal fixture; not a deployment artefact.
-- **To stand up a fresh, current database**, restore the latest `db/backups/*.sql` dump (it contains `CREATE DATABASE`/`USE` and every table) and apply any migration newer than the dump (for the 2026-08-18 dump: T1, then T3) — do not use `init-db`.
+- **To get an empty, current database**, run `npm run init-db`. **To work with real data**, restore a `db/backups/*.sql` dump (it contains `CREATE DATABASE`/`USE` and every table) and apply the migrations newer than the dump. For the dumps of 2026-08-18 and 2026-11-07 these are T1, T3 and `20261117_…`, in that order; both were tested on 2026-12-15. The five retired polymers then stay in the list, because the old samples use them.
 
 ---
 
@@ -639,7 +659,7 @@ Progress-bar labels vs page headings:
 
 | Step | Progress label | Page heading | Source | Collects |
 |---|---|---|---|---|
-| 1 | Location | Location Information | inline in `enter_data_by_form.ejs` | either an existing location (`location_id`) or a new one: name, short code, description, lat/long via Leaflet map, acres, street/city/state/country with **Find Address on Map** (`/api/geocode/address`), or ZIP only |
+| 1 | Location | Location Information | inline in `enter_data_by_form.ejs` | either an existing location (`location_id`) or a new one: name, short code, description, lat/long via Leaflet map, acres, street/city/state/country with **Find Address on Map** (`/api/geocode/address`), or ZIP only. A new location is only checked on Continue; it is written together with the sample on Save (`location-form-utils.js`), so an abandoned entry leaves nothing behind |
 | 2 | Sampling Event | Sampling Event Information | `formpage2.ejs` | `device_installation_period` (no/yes); start date as `start_year` (required) + optional `start_month`/`start_day`; end date components shown only for device periods; `sample_time`, `sample_description`; **Data Source** section (mandatory, see below); weather (`air_temp`, `current_conditions`, `rainfall`) |
 | 3 | Media Information | From what media did you collect plastic? | `formpage3.ejs` | `media_type`: water (+ `water_type`, other description), soil_sediment (+ `sediment_type`), in_soil, soil_litter, mixed_composite (+ description) |
 | 4 | Additional Information | Additional Sampling Information | `formpage4.ejs` | `additional_info` yes/no gating one media-specific block: water measurements, sediment/soil depth-weight-organic-texture (+ texture method), surface area/permeability, mixed notes |
@@ -663,13 +683,13 @@ Progress-bar labels vs page headings:
 | `source_title` | yes | ≤ 500 characters |
 | `authors_or_organization` | yes | authors "First Last; …" or an organisation |
 | `publication_year` | types 1–4 only (row hidden otherwise) | four digits, 1900 ≤ year ≤ current **UTC** year + 1 (in-press work); must be blank for types 5–8 |
-| `date_accessed` | type 4 only (row hidden otherwise) | valid `YYYY-MM-DD`; must be blank for other types |
+| `date_accessed` | type 4 required (red (*) on the label); types 5–8 optional; row shown for types 4–8, hidden for types 1–3 | valid `YYYY-MM-DD` when given; must be blank for types 1–3 |
 | `journal_publisher_or_repository` | yes | |
 | `source_identifier_or_url` | no | ≤ 500 characters |
 | `project_or_collection_name` | no | ≤ 255 characters |
 | `citation_text` (Full Citation, APA) | yes | |
 
-The rules and messages live once in `public/js/publication-form-utils.js` (UMD: `window.PublicationFormUtils` in the browser, `require`d by `routes/api.js`): `validateDataSourceDetails()` for a new source, `validateDataSourceSelection()` for the page/submit checks, `getSourceTypeRules()` for which fields apply, and `normalizeDataSourcePayload()`, which drops a year or access date the chosen type does not allow (e.g. typed before switching type) instead of rejecting it. The checks run on page 2's Continue, in the page-6 summary's missing-items list, before submit, and again on the server, with identical wording. The database CHECKs (§5.3) are the last line of defence. After a save, **Option A (new location/date)** clears the form and unlocks the data-source fields so a different source can be chosen or entered; **Option D** keeps only the data-source fields.
+The rules and messages live once in `public/js/publication-form-utils.js` (UMD: `window.PublicationFormUtils` in the browser, `require`d by `routes/api.js`): `validateDataSourceDetails()` for a new source, `validateDataSourceSelection()` for the page/submit checks, `getSourceTypeRules()` for which fields apply (`requiresYear`, `requiresDateAccessed` — type 4 only — and `allowsDateAccessed` — types 4–8), `getDataSourceRowState(sourceTypeId, fieldName, { locked, hasValue })`, which tells the form whether the year / access-date row is shown, required or cleared (a row locked to a reused source shows only a required field or a stored value), and `normalizeDataSourcePayload()`, which drops a year or access date the chosen type does not allow (e.g. typed before switching type) instead of rejecting it. An access date given for types 1–3 is reported as "Leave the date accessed blank for journal articles, books, and reports (types 1-3)." (`DATA_SOURCE_MESSAGES.dateAccessedNotAllowed`). The checks run on page 2's Continue, in the page-6 summary's missing-items list, before submit, and again on the server, with identical wording. The database CHECKs (§5.3) are the last line of defence. After a save, **Option A (new location/date)** clears the form and unlocks the data-source fields so a different source can be chosen or entered; **Option D** keeps only the data-source fields.
 
 **Validation**: numeric guards (`min=0`, percent `max=100`), partial-date validation via `PartialDateUtils`, data-source rules (above), per-group "Current Total" banners for the polymer lists (green at 100 ± 0.1, red above, grey "stored total" for untouched groups in edit mode), and a capture-phase interceptor on page 5's Continue button that lists any percentage group off 100 %.
 
@@ -679,11 +699,12 @@ The rules and messages live once in `public/js/publication-form-utils.js` (UMD: 
 
 | File | Lines | Used by | Purpose |
 |---|---|---|---|
-| `form-handler.js` | 6,514 | enter_data_by_form | the wizard engine (state, navigation, reference lists, data source, detail rows, polymer lists, validation, save/edit, summary, next steps) |
+| `form-handler.js` | 6,910 | enter_data_by_form | the wizard engine (state, navigation, reference lists, data source, detail rows, polymer lists, validation, save/edit, summary, next steps) |
 | `data-summary-utils.js` | 221 | enter_data_by_form, tests | UMD `DataSummaryUtils` (particle summary, labels; `formatPolymerName` shows word codes such as OTHER/UNKNOWN/RUBBER by their full name alone) |
 | `partial-date-utils.js` | 181 | form, home, my_samples, tests | UMD `PartialDateUtils` (leap years, precision, formatting, ordering) |
-| `publication-form-utils.js` | 363 | enter_data_by_form, **routes/api.js**, tests | UMD `PublicationFormUtils`: the shared data-source rules and messages, legacy-key migration, select/autofill/lock helpers (§7.2) |
-| `map-data-entry.js` | 266 | enter_data_by_form | Leaflet map + draggable marker for step 1 |
+| `publication-form-utils.js` | 395 | enter_data_by_form, **routes/api.js**, tests | UMD `PublicationFormUtils`: the shared data-source rules and messages, legacy-key migration, select/autofill/lock helpers (§7.2) |
+| `location-form-utils.js` | 422 | enter_data_by_form, tests | UMD `LocationFormUtils`: keeps a new page-1 location in the form state until Save (§7.2) |
+| `map-data-entry.js` | 274 | enter_data_by_form | Leaflet map + draggable marker for step 1 |
 | `map-home.js` | 341 | home, tests | public sample map: media-type colours, legend, concentration popups (§7.4) |
 | `enter-and-edit-map.js` | 172 | enter_and_edit_data | landing-page map |
 | `my-locations.js` | 756 | my_locations_fixed | `MyLocationsManager`: grid/list, pagination, search, modal map, save/delete |
@@ -720,14 +741,14 @@ CSS: `mp_style.css` (3,553 lines, main; the unused `.legend-marker.red/.blue/…
 Node's built-in runner, no database required (fake connections / pure helpers; the route tests swap `config/database` for a recording pool through `require.cache`):
 
 ```bash
-npm test                      # all 21 files, 122 tests (~3 s)
+npm test                      # all 24 files, 193 tests (~3 s)
 npm run test:partial-dates    # or test:percentages, test:data-summary, test:publication, test:account-recovery, test:signup
 node --test test/data-source-ownership.test.js
 ```
 
 The `test` script in `package.json` lists every file explicitly, so **add a new test file to that list** or `npm test` will not run it.
 
-No test needs a database, but five files (`data-source-redesign`, `data-source-ownership`, `fragment-count-and-numeric-range`, `other-polymer-description`, `publication-ui`) `require('../routes/api')` without stubbing `config/database`, and that module builds a mysql2 pool from `.env`, which points at production. Run the suite with the five `DB_*` variables pointing at a local server (§3.4), e.g. `DB_HOST=127.0.0.1 DB_PORT=33306 DB_USER=… DB_PASS=… DB_NAME=sweetl23_partner_demo npm test`.
+No test needs a database, but five files (`data-source-redesign`, `data-source-ownership`, `fragment-count-and-numeric-range`, `other-polymer-description`, `publication-ui`) `require('../routes/api')` without stubbing `config/database`, and that module builds a mysql2 pool from `.env`. The tests send it no query, but this is one more reason to keep `.env` local (§3.1).
 
 | File | Covers |
 |---|---|
@@ -735,14 +756,16 @@ No test needs a database, but five files (`data-source-redesign`, `data-source-o
 | `signup.test.js`, `user-profile-route.test.js`, `user-profile-view.test.js` | required fields, ISO country set, profile round-trip |
 | `partial-date-utils.test.js`, `sampling-date-api.test.js`, `partial-date-integration.test.js` | leap years, precision, single vs device-period rules, form uses six components |
 | `percentage-utils.test.js`, `data-summary-utils.test.js` | decimal percentages, summary completeness |
-| `publication-ui.test.js` | data-source form: option labels, autofill/lock/unlock, mandatory type select + detail block, type rules (year 1–4, access date 4), identical form/API messages, journal and APA citation required, year 1900 … next UTC year, legacy-edit rules, legacy session-key migration, payload normalisation, script load order |
-| `data-source-redesign.test.js` | year/access-date rules per type, required fields, `publication_*` aliases, new samples need a data source while legacy edits do not, T1 migration (renames, kept `PublicationID_Num`, CHECKs), list limited to own/cited sources |
+| `publication-ui.test.js` | data-source form: option labels, autofill/lock/unlock, mandatory type select + detail block, type rules (year 1–4, access date required for 4, optional for 5–8, blank for 1–3), the access-date row, its (*) marker and help text per type and for a reused source (the real `updateDataSourceTypeUi()` run against stand-in elements), identical form/API messages, journal and APA citation required, year 1900 … next UTC year, legacy-edit rules, legacy session-key migration, payload normalisation, script load order |
+| `data-source-redesign.test.js` | year/access-date rules per type, `getDataSourceRowState()`, `createPublication()` writing the access date only for types 4–8, required fields, `publication_*` aliases, new samples need a data source while legacy edits do not, T1 migration (renames, kept `PublicationID_Num`, CHECKs), list limited to own/cited sources |
 | `data-source-ownership.test.js` | save-time ownership (own and cited-by-own-event accepted, another user's rejected, missing id → "no longer exists"), list and save share one condition, `GET /api/data-sources` only the user's own whatever `?scope`, empty when signed out; `add-test-location-data` and `test-save` return 404 |
 | `polymer-table-v2.test.js` | T3 migration: `SortOrder` = No. × 10, guarded in-place updates, PETE → PET snapshots, MAX+1 inserts, guarded deletes, 25 distinct field names, polymer labels and summary order |
 | `fragment-count-and-numeric-range.test.js`, `other-polymer-description.test.js` | merged fragments count, negative-number guard, Other-polymer description persistence |
 | `reference-sort-order.test.js` | API orders every reference table by `SortOrder`; `/api/references` does not read the data-source list; migration covers each table; Purposes/Other/Unknown order |
 | `map-home-colors.test.js`, `map-home-concentration.test.js` | fixed media-type palette, case-insensitive matching, legend content/order, no placeholder legend in `home.ejs`; concentration maths, unit fallbacks, number formatting |
 | `migration-runner.test.js` | runner path rules |
+| `defer-location-save.server.test.js`, `defer-location-save.client.test.js` | a new page-1 location is only checked on Continue, then inserted in the sample's transaction and rolled back with it; going back keeps entered values |
+| `date-accessed-relaxed-migration.test.js` | `20261117_relax_date_accessed_for_unpublished.sql`: `chk_date_accessed` re-created under the same name with the types 5–8 relaxation, a portable guarded DROP after the self-check, nothing else touched, and the CHECK agreeing with the application rule for every type |
 
 Manual/UI verification patterns that have worked:
 - run the real app against a local restored dump with explicit `DB_*` variables (§3.4, `sweetlab-localdb` profile) and log in through the browser;
@@ -798,8 +821,8 @@ Rules of thumb:
 ### 9.3 Standard release sequence
 
 1. `npm test` locally; verify UI changes on a local restored dump when possible; rehearse any migration on a local MariaDB 10.6 copy (§3.4).
-2. `node scripts/backup-database.js`.
-3. Run any migration marked *migration first* (§6.2).
+2. Back up production: `node --env-file=.env.production scripts/backup-database.js`.
+3. Run any migration marked *migration first* (§6.2), also with `--env-file=.env.production`.
 4. `scp` + `docker cp` each changed runtime file (routes/, public/, views/, services/, config/, middleware/, utils/), and `rm -f` inside the container every runtime file the release deleted; confirm the restart in `docker logs`.
 5. Run any migration marked *code first*.
 6. Post-check: health, the affected endpoint(s), a hard-refreshed page.
@@ -817,30 +840,24 @@ Rules of thumb:
 - Fresh database backup before every migration or data operation.
 - Session store is in-memory: a restart logs everyone out; keep it in mind when timing deploys.
 
-### 9.6 Release 2026-11: data sources and polymer list v2 (deploy order)
+### 9.6 Release history and pending release
 
-Status on 2026-11-06: **not yet deployed**. A command-by-command runbook is prepared separately and reviewed before use (`.claude/cross-check-20261105/deploy/RUNBOOK.md` with helper scripts, local and untracked); this section records the order and the reasons, and its file counts match the runbook's. The release also clears the existing sampling data so that it can be re-entered through the new form (decision of 2026-11-05; user accounts are kept).
-
-Before the window:
-- the MariaDB 10.6 rehearsal of steps 1–4 has passed (done 2026-11-06, §6.2);
-- users are told not to enter data during the window and to submit or discard any entry in progress — a browser draft from before the deploy can carry old field names (`mp_polymer_pete`, retired polymers, pre-redesign source-type codes) that the new code rejects or misreads;
-- the container does not set `DB_PORT` to anything but 3306 (§9.5);
-- the container matches the repository: hash every tracked runtime file in `/app` and compare it with the repository copy (`tr -d '\r'` on both sides, §9.2). Apart from the 13 files step 5 replaces, every file must match; the update and delete lists of step 5 assume this. If any file differs, stop and find out why before deleting anything (the runbook's read-only `remote-sweep.sh` does this check);
-- one SSH session at a time (§9.1).
-
-Order (from step 2 until step 5 the old code's `/api/references` and data-source queries fail against the renamed tables, so the entry form is unusable — hence the window):
-
-| # | Step | Why here |
+| Date | What | State |
 |---|---|---|
-| 1 | `node scripts/backup-database.js`; keep the file name. Then, still before T1, save the `PolymerType_Ref` rows of PLA, PB, PE_UHMW, HIPS and EPS as INSERT statements in a file next to the dump in `db/backups/` (decided 2026-11-05; the runbook's `save-retired-polymers.js` writes `retired_polymers_<DB_NAME>_<timestamp>.sql`). Keep both files and never delete them | rollback point and the only pre-T1 copy of the data; the `--backup=` the purge requires (< 2 h old when the purge executes); the only way to re-add the five polymers T3 deletes |
-| 2 | T1: `node scripts/update-database.js db/20261105_redesign_data_source_tables.sql` | the purge script already uses the new table names |
-| 3 | Purge, run by the maintainer: `node scripts/purge-data-entered-before.js --before=<deploy date + 1 day> --include-locations --include-publications` as a dry run, then again with `--execute --backup=<step-1 dump>`. If more than 2 h have passed since step 1, the script refuses that file: run `node scripts/backup-database.js` again and pass the new file to `--backup=`. The step-1 dump stays the rollback point, because the new one is taken after T1; keep both | `--before` is exclusive, so the next day's date also clears rows entered on deploy day; removes every sample, location and data source while keeping users; removes the samples that still reference the five retired polymers |
-| 4 | T3: `node scripts/update-database.js db/20261105_polymer_table_v2.sql` | with no references left, it deletes the five retired polymers |
-| 5 | Code. First `docker commit myapp-container mp:v9-backup-<date>` and copy out (`docker cp myapp-container:/app/<path> …`) the current version of every file you are about to replace or delete. Then `scp` + `docker cp` the 13 changed runtime files — `package.json` (only the `test` script changed; no runtime effect), `config/database.js`, `routes/api.js`, `routes/pages.js`, `public/css/mp_style.css`, `public/js/data-summary-utils.js`, `public/js/form-handler.js`, `public/js/map-home.js`, `public/js/publication-form-utils.js`, `views/data_forms/formpage2.ejs`, `views/enter_data_by_form.ejs`, `views/home.ejs`, `views/partials/sidebar.ejs` — and `rm -f` in the container the 29 runtime files deleted on this branch (`git diff --name-status --diff-filter=D 2092d2a -- routes public views`, relative to the 2026-08-18 deploy) | new code needs the migrated schema; the image and the file copies are the code rollback point |
-| 6 | Checks: `SELECT COUNT(*) FROM PolymerType_Ref` = 25; `DataSourceTypeReference` has 8 rows; T1's last post-check `SELECT` (run by hand — the runner prints nothing) lists `FK_DataSource_SourceType`, `FK_DataSource_EnteredBy`, `FK_Event_Publication` and the three CHECKs; `/home` loads; anonymous `GET /api/data-sources` → `{"success":true,"data":[]}`; `/api/references` has `dataSourceTypes` and no `dataSources`; `POST /api/add-test-location-data`, `POST /api/test-save`, `POST /test-save` (root mount, §2.1), `/test.html`, `/js/form-validation.js`, `/js/map-review.js` → 404 (the last three confirm the in-container deletions); one new entry with a data source saves and appears on the map | |
-| 7 | Tell users they can resume, and inform the PI (data cleared, five polymers removed, data-source field rules) | |
+| 2026-08-18 | `20260817_add_reference_sort_order.sql` with `routes/api.js`; purge of samples entered before 2026-08-01 | done |
+| 2026-11-07 | Data sources and polymer list v2 (`3be7054`, PR #3): backup, T1, purge of all samples, T3, then 13 files copied and 29 deleted | done |
+| 2026-11-07 | New location saved only with the sample (`13a4928`, PR #4) | done |
+| – | Access date optional for unpublished sources: `20261117_relax_date_accessed_for_unpublished.sql`, then `routes/api.js`, `public/js/publication-form-utils.js`, `public/js/form-handler.js`, `views/data_forms/formpage2.ejs` | **pending** (2026-12-15) |
 
-If step 2, 3 or 4 fails (the container still runs the old code): restore the step-1 backup, fix the cause and start again at step 2. If step 5 or 6 fails: roll back code and database together, because old code only works with the old schema. Put the previous runtime files back and re-create the deleted ones (from the `docker commit` image or the file copies taken at the start of step 5), then restore the step-1 backup. Anything entered after the deploy is lost. Both migrations are guarded and re-runnable, but the rule is a clean restart. Never run `20260817_add_reference_sort_order.sql` after step 2.
+**Do not repeat the 2026-11-07 release.** Its purge step deletes every sample, and production has new samples since then. Never run `20260817_add_reference_sort_order.sql` again either; it fails after T1.
+
+The steps for the pending release are in [HANDOVER.md](HANDOVER.md), Part C. The migration goes first.
+
+What the 2026-11-07 release taught:
+- A migration that renames tables breaks the old code until the new code is in place. Plan one maintenance window for both and tell users beforehand.
+- Hash every runtime file in the container against the repository before copying anything (§9.2), so that an unknown change on the server is noticed instead of overwritten.
+- `docker exec` runs as a user without write access to some files. Deleting files in the container needs `docker exec -u root`.
+- Code and database must be rolled back together when the old code cannot read the new schema. Rollback copies from November were left on the server: the images `mp:v9-backup-20261106` and `mp:v10-backup-20261107`, and the folders `~/deploy-backup-20261106` and `~/deploy-backup-20261107-dls`.
 
 ---
 
@@ -848,11 +865,11 @@ If step 2, 3 or 4 fails (the container still runs the old code): restore the ste
 
 ### 10.1 Backups
 
-`node scripts/backup-database.js` writes `db/backups/<DB_NAME>_YYYYMMDD_HHMMSS.sql` (mode 0600, git-ignored): consistent-snapshot logical dump of every table (`DROP TABLE IF EXISTS` + `SHOW CREATE TABLE` + 250-row `INSERT` batches, `SET FOREIGN_KEY_CHECKS=0`, `CREATE DATABASE IF NOT EXISTS`). Set `PRUNE_DATABASE_BACKUPS=true` to delete older dumps after a successful run. Restore by piping the file into any MySQL/MariaDB (see §3.4 for the one MariaDB-only default to patch on MySQL). It honours `DB_PORT` (default 3306) and has no other connection defaults, so set `DB_HOST`/`DB_USER`/`DB_PASS`/`DB_NAME` explicitly when it must not read the production values from `.env`.
+`node scripts/backup-database.js` writes `db/backups/<DB_NAME>_YYYYMMDD_HHMMSS.sql` (mode 0600, git-ignored): consistent-snapshot logical dump of every table (`DROP TABLE IF EXISTS` + `SHOW CREATE TABLE` + 250-row `INSERT` batches, `SET FOREIGN_KEY_CHECKS=0`, `CREATE DATABASE IF NOT EXISTS`). Set `PRUNE_DATABASE_BACKUPS=true` to delete older dumps after a successful run. Restore by piping the file into any MySQL/MariaDB with `--default-character-set=utf8mb4` (see §3.4 for the MariaDB-only defaults to patch on MySQL). Without `--env-file` it backs up the database in `.env`, which is your local one; for production use `node --env-file=.env.production scripts/backup-database.js`.
 
 ### 10.2 Purging entered data
 
-`scripts/purge-data-entered-before.js` deletes every sampling entry whose `SamplingEvent.DateEntered` is before a cutoff, bottom-up through the FK graph, and never touches `users`, `password_reset_tokens` or the account-recovery tables. The cutoff is exclusive (`DateEntered < 'YYYY-MM-DD'`): to include rows entered today, pass tomorrow's date. With `--include-publications` (flag name kept) it also deletes unreferenced rows of `DataSourceReference`; since 2026-11 the script uses the new table names, so it only runs against a database migrated with T1 (§6.2). It honours `DB_PORT` (default 3306), like `backup-database.js` and `update-database.js`; `check-database.js` and `init-database.js` do not.
+`scripts/purge-data-entered-before.js` deletes every sampling entry whose `SamplingEvent.DateEntered` is before a cutoff, bottom-up through the FK graph, and never touches `users`, `password_reset_tokens` or the account-recovery tables. The cutoff is exclusive (`DateEntered < 'YYYY-MM-DD'`): to include rows entered today, pass tomorrow's date. With `--include-publications` (flag name kept) it also deletes unreferenced rows of `DataSourceReference`; since 2026-11 the script uses the new table names, so it only runs against a database migrated with T1 (§6.2). For production, add `--env-file=.env.production` after `node`.
 
 ```bash
 node scripts/purge-data-entered-before.js --before=2026-08-01                                   # dry run (counts only)
@@ -861,11 +878,11 @@ node scripts/purge-data-entered-before.js --before=2026-08-01 --include-location
      --execute --backup=db/backups/sweetl23_partner_demo_20260818_105317.sql                     # really delete
 ```
 
-`--execute` requires `--backup=` pointing at a dump ≥ 10 kB and less than two hours old; everything runs in one transaction, each step's `affectedRows` must equal the plan, all remaining counts are re-verified before `COMMIT`, otherwise it rolls back. Locations / data sources are only removed with the flags and only when no remaining event references them. Used on 2026-08-18 to remove everything entered before 2026-08-01 (backup `…_20260818_105317.sql` is the only copy of that data), and planned again for the 2026-11 release to clear all sampling data before re-entry (§9.6). ID counters are not reset.
+`--execute` requires `--backup=` pointing at a dump ≥ 10 kB and less than two hours old; everything runs in one transaction, each step's `affectedRows` must equal the plan, all remaining counts are re-verified before `COMMIT`, otherwise it rolls back. Locations / data sources are only removed with the flags and only when no remaining event references them. Used on 2026-08-18 to remove everything entered before 2026-08-01 (backup `…_20260818_105317.sql` is the only copy of that data), and again on 2026-11-07 to clear all sampling data before re-entry (backup `…_20261107_111321.sql` is the only copy). ID counters are not reset.
 
 ### 10.3 Editing reference lists
 
-See §5.4. The cheapest moment to add/remove/rename options is while nothing references them (e.g. right after a purge — the 2026-11 release relies on exactly this to drop five polymers); afterwards, deletions are blocked by FKs and need a soft-delete design. `DataSourceTypeReference` is the exception: its eight IDs are wired into code and CHECK constraints, so only labels, descriptions and `SortOrder` are data edits.
+See §5.4. The cheapest moment to add/remove/rename options is while nothing references them (e.g. right after a purge — the 2026-11-07 release dropped five polymers this way); afterwards, deletions are blocked by FKs and need a soft-delete design. `DataSourceTypeReference` is the exception: its eight IDs are wired into code and CHECK constraints, so only labels, descriptions and `SortOrder` are data edits.
 
 ---
 
@@ -878,7 +895,7 @@ See §5.4. The cheapest moment to add/remove/rename options is while nothing ref
 - Percentages are stored with four decimals (`DECIMAL(7,4)`); numeric inputs reject negatives (`min=0`), percent fields `max=100`; measurements are `DECIMAL(12,6)`.
 - Dates: `start_year` required; month/day optional and hierarchical; end components only for device periods (validated client-side, server-side and by CHECK constraints).
 - The Other polymer requires a description when its percentage is > 0, and vice versa.
-- Data sources: one validator, `public/js/publication-form-utils.js`, serves the browser and `routes/api.js` — change rules and messages only there. Its type rules (year for 1–4, none for 5–8, access date only for 4) mirror the CHECK constraints of `DataSourceReference`; the required text fields (title, authors/organisation, journal/publisher/repository, APA citation) are enforced by the application only. The publication-year bound is computed from the UTC year so browser and server agree.
+- Data sources: one validator, `public/js/publication-form-utils.js`, serves the browser and `routes/api.js` — change rules and messages only there. Its type rules (year for 1–4, none for 5–8; access date required for 4, optional for 5–8, none for 1–3) mirror the CHECK constraints of `DataSourceReference`; the required text fields (title, authors/organisation, journal/publisher/repository, APA citation) are enforced by the application only. The publication-year bound is computed from the UTC year so browser and server agree.
 - A data source is mandatory for new samples; edits of legacy samples without one stay possible. Any endpoint that accepts or lists data sources must apply `MY_DATA_SOURCE_CONDITION` (own or cited by the user's own events).
 - Reference lists are never hard-coded: read `/api/references` and respect `SortOrder` (the eight data-source type IDs are the one deliberate exception, §5.4).
 
@@ -886,31 +903,30 @@ See §5.4. The cheapest moment to add/remove/rename options is while nothing ref
 - Parameterised queries only; multi-table writes in one transaction with rollback.
 - Business-key IDs for `SamplingEvent`, `SampleDetails`, `*InSample`, `DataSourceReference` are `MAX(id)+1` inside the transaction (`nextTableId()` or an inline `MAX`); detail tables use AUTO_INCREMENT.
 - Inserts go through `insertFromMap()`/`updateFromMap()`, which drop columns that do not exist in the live table (`getTableColumns()`), so code can be deployed shortly before/after a migration when the header allows it.
-- New migration: `db/YYYYMMDD_short_name.sql`, idempotent, header explaining purpose and deploy order, pre-flight and post-check `SELECT`s, and a test if it changes behaviour (see `test/reference-sort-order.test.js`, `test/polymer-table-v2.test.js`). Rehearse it on MariaDB 10.6 (§3.4) — MySQL accepts things MariaDB rejects (collations, §6.2) — and make it safe to re-run after a mid-way failure (guard each step on the state it changes, not on a flag set earlier in the file). Variables compared with table columns need an explicit `COLLATE utf8mb4_unicode_ci`.
+- New migration: `db/YYYYMMDD_short_name.sql`, idempotent, header explaining purpose and deploy order, pre-flight and post-check `SELECT`s, the same change in `database_init.sql`, and a test if it changes behaviour (see `test/reference-sort-order.test.js`, `test/polymer-table-v2.test.js`). Rehearse it on MariaDB 10.6 (§3.4) — MySQL accepts things MariaDB rejects (collations, §6.2) — and make it safe to re-run after a mid-way failure (guard each step on the state it changes, not on a flag set earlier in the file). Variables compared with table columns need an explicit `COLLATE utf8mb4_unicode_ci`.
 
 **Adding a page**: copy the `<head>`/partials skeleton of an existing standalone view (there is no layout), add a route in `routes/pages.js` (`requireAuth` if needed, pass `title`, `currentPage`, `user`), add the entry to `views/partials/sidebar.ejs` if it needs one, and hard-code the page's scripts.
 
 **Adding an API**: `router.<method>('/path', requireAuth, [validators], async (req,res) => { … })` in `routes/api.js`; remember it will also be reachable at the root path because of the legacy mount. An endpoint without `requireAuth` must not return other users' private data (filter by `req.session.user_id`, as `GET /api/data-sources` does), and debug or test-data endpoints do not belong in the router.
 
-**Code style**: kebab-case file names, async/await, underscore-based DB column names (legacy hyphenated names were renamed; the one remaining hyphen is the table `LocType_Env-Indoor_Ref`), LF line endings, no secrets in the repo (`.env`, `db/backups/*.sql`, `tasks/`, `developer_manual/` and `__pycache__/` are git-ignored; the local `.claude/` folder is **not**, so never stage it, §12).
+**Code style**: kebab-case file names, async/await, underscore-based DB column names (legacy hyphenated names were renamed; the one remaining hyphen is the table `LocType_Env-Indoor_Ref`), LF line endings, no secrets in the repo (`.env`, `.env.*`, `db/backups/*.sql`, `tasks/`, `developer_manual/`, `.claude/` and `__pycache__/` are git-ignored).
 
 ---
 
 ## 12. Known Issues and Technical Debt
 
-Verified against the 2026-11-06 working tree of `comments-20261103`; none of these are blocking, but each has bitten someone or will.
+Verified against the 2026-11-06 working tree of `comments-20261103`; items fixed since then were removed on 2026-12-15. None of these are blocking, but each has bitten someone or will.
 
 **Runtime behaviour**
 - `PUT /api/admin/contact-submissions/:id/status` with `status=resolved` throws (`req.session.user.username` — `req.session.user` is never set) → 500. `GET …/contact-submissions` computes `stats` but never populates them.
 - No role/permission checks anywhere (`users.role` exists but is not enforced): `/admin/contact` and `/api/admin/*` are open to any logged-in user.
 - `/captcha_test` is still a public debug route (page and view kept).
 - Sessions live in the express-session MemoryStore (single process, lost on restart); `secure: false` is hard-coded on the cookie.
-- `ALLOWED_ORIGINS` is commented out in the template although production CORS depends on it; `DB_PORT`, three geocoding variables and `PRUNE_DATABASE_BACKUPS` are undocumented in the template.
+- `ALLOWED_ORIGINS` is commented out in the template although production CORS depends on it.
 - `/api/locations` returns every location when there is no session (intended for the public map, but worth knowing).
 - `views/partials/footer.ejs` injects jQuery asynchronously and loads `bootstrap.min.js` right after it, so pages with the footer log "Bootstrap requires jQuery" in the console (also on `main`; harmless so far).
 - Data sources are strictly per user: a user sees and reuses only sources they entered or that their own sampling events cite. There is no sharing or de-duplication across users (two users citing the same paper create two rows). Migrated sources cited by several users have `EnteredBy` = NULL and appear only through the "cited by my events" rule.
 - `SamplingEvent.PublicationID_Num` kept its pre-redesign name although it now points at `DataSourceReference.data_source_id`; `/api/references` still returns the `pubSources` alias and the API still accepts the `publication_*` field names. Renaming / dropping these compatibility layers is a possible follow-up.
-- After T1, migrated sources that were old type 6 "Other" sit on type 3 until someone reviews them (§6.2); the planned deploy-day purge removes them anyway.
 - A data source with a publication year before 1900 (none exist) cannot be reused, and a sample that cites one cannot be saved on edit. The reused source's year field is autofilled and locked (read-only), but page 2's number check still tests it against `min="1900"`, so Continue is blocked and the user cannot correct the value. Fix it if such sources ever appear.
 - `/api/upload-file-data` accepts files but never parses them; `/api/download-template` always returns CSV headers.
 - Legacy flat percentage columns on `MicroplasticsInSample`/`FragmentsInSample` and `SampleDetails.PackagingSampleAmount/Unit_Num` are still written; `SamplingEvent.WeatherPrecedent24` duplicates `Weather_Precedent24`.
@@ -920,13 +936,11 @@ Verified against the 2026-11-06 working tree of `comments-20261103`; none of the
 **Repository hygiene (stale or misleading files)**
 
 The 42 dead tracked files listed in 1.1.0 (unused views, form-page backups, dead client scripts and CSS, `public/test*.html`, `routes/api copy.js`, the ad-hoc root scripts, `error.log`, the publication-ID JSON backup, the schema-flowchart HTML, `scripts/create-sample-table.js`, `Testing/excel_verification/__pycache__/`) and the `pageSpecificJS` locals were deleted on 2026-11-06. What remains:
-- `database_init.sql` / `npm run init-db` are stale (§6.3): no polymer, data-source or detail tables. Regenerating it from the migrated schema is a follow-up.
 - `Testing/excel_verification/verify.py` still reads `Publications` / `PubSource_Ref` and the old 20 polymer codes (PETE, PLA, …); update both before re-running the Excel comparison.
 - `partials/footer.ejs` links to `/pages/about` and `/pages/documentation` (both 404 — routes are `/about`, `/documentation`) and shows "Version 2.0"; `captcha_test.ejs` references a non-existent `/images/logo.png`.
 - Step 5's progress label ("Particle Details") and heading ("Sample Details") disagree; the weather block lives on page 2 although a comment says otherwise.
 - `img/unnamed.png` is tracked but referenced nowhere (views, public, routes, `app.js`) and is not served (it is outside `public/`).
-- `scripts/check-database.js` and `scripts/init-database.js` ignore `DB_PORT` (always 3306), unlike the other three scripts.
-- `.claude/` (local launch profiles, cross-check notes, the 2026-11 deploy runbook) is untracked but not git-ignored, and `.claude/launch.json` holds the `sweetlab-localdb` profile's throwaway DB password. Follow-up: add `.claude/` to `.gitignore`, or move the password out of `launch.json` into the environment. Until then, never stage it with `git add -A`/`git add .`.
+- `docs/DEVELOPER_MANUAL.md` (Chinese) still has the content of version 1.0.0 and carries a warning at the top.
 
 ---
 
@@ -934,27 +948,27 @@ The 42 dead tracked files listed in 1.1.0 (unused views, form-page backups, dead
 
 ```bash
 # development
-npm install
+npm ci
+npm run init-db                      # tables + reference lists in an empty local database
 npm run dev                          # nodemon, PORT=3001
 npm start
-npm test                             # 21 test files, 122 tests
+npm test                             # 24 test files, 193 tests
+node scripts/check-database.js       # lists the tables, accounts and number of samples
 npm run test:account-recovery        # or test:partial-dates / test:percentages / test:data-summary / test:publication / test:signup
 
-# local test database (§3.4) — always pass every DB_* variable; .env points at production
+# throwaway test database (§3.4) — pass every DB_* variable; anything left out comes from .env
 DB_HOST=127.0.0.1 DB_PORT=33306 DB_USER=<local user> DB_PASS=<throwaway> DB_NAME=sweetl23_partner_demo node app.js
 DB_HOST=127.0.0.1 DB_PORT=33307 DB_USER=<local user> DB_PASS=<throwaway> DB_NAME=sweetl23_partner_demo node scripts/update-database.js db/<migration>.sql   # MariaDB rehearsal
 
-# database (from the Mac; needs the Remote MySQL whitelist)
-node scripts/backup-database.js
-node scripts/update-database.js db/<migration>.sql
-npm run migrate:account-recovery
-node scripts/purge-data-entered-before.js --before=YYYY-MM-DD [--include-locations --include-publications] [--execute --backup=db/backups/<dump>.sql]
-node scripts/check-database.js       # lists tables (its sample_data checks are legacy); ignores DB_PORT
+# production database (needs the Remote MySQL whitelist and .env.production, §3.1)
+node --env-file=.env.production scripts/backup-database.js
+node --env-file=.env.production scripts/update-database.js db/<migration>.sql
+node --env-file=.env.production scripts/purge-data-entered-before.js --before=YYYY-MM-DD [--include-locations --include-publications] [--execute --backup=db/backups/<dump>.sql]   # deletes samples
 
 # production checks
 curl -s https://entry.sweet-lab.org/api/health
 curl -s https://entry.sweet-lab.org/api/references | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s).data;console.log(j.purposes.map(p=>p.Purpose_Name).join(" | "))})'
-curl -s https://entry.sweet-lab.org/api/data-sources        # after the 2026-11 release: {"success":true,"data":[]} when not signed in
+curl -s https://entry.sweet-lab.org/api/data-sources        # {"success":true,"data":[]} when not signed in
 
 # container (on the VPS)
 docker cp ~/Refactoring/<path> myapp-container:/app/<path>
@@ -980,7 +994,9 @@ git checkout -b <topic>-YYYYMMDD && git add <files> && git commit && git push -u
 | 1.0.0 | 2025-01 (last edited 2026-02-13) | Original manual after the PHP → Node.js refactor |
 | — | 2026-06 → 2026-08 | Codebase changes not reflected in the manual: publications optional, partial dates, FK enforcement, unit references, signup profile, account recovery, percentage precision, ISO countries, merged fragments count, Other-polymer description, SortOrder, data purge |
 | 1.1.0 | 2026-08-18 | Full rewrite against commit `2092d2a` and the 2026-08-18 schema: current routes/APIs, real schema (dropped tables removed, legacy-but-live columns marked), migrations list with deploy order, real frontend structure, testing, actual production topology and deploy runbook, data operations, known issues |
-| **1.2.0** | **2026-11-06** | Updated for branch `comments-20261103` (PI comments of 2026-11-03), verified against its 2026-11-06 working tree: data-source redesign (`DataSourceTypeReference` with eight Published/Unpublished types, `DataSourceReference` with the PI's ten fields plus `EnteredBy`, CHECK constraints, mandatory data source for new samples, per-user lists and save-time ownership check, shared browser/server validator, new Data Source form section); the PI's 25-row polymer list; migrations T1/T3 with collation fix, self-check, MariaDB rehearsal and the release order backup → T1 → purge → T3 → code (§9.6, not yet deployed); home-map media-type colours, legend, concentration popups and HTML escaping; sidebar Interactive Map entry; `DB_PORT` in the app pool and backup script; removed test endpoints and 42 dead files; local MySQL 9.4 / MariaDB 10.6 test recipe; 21 test files / 122 tests; known issues refreshed |
+| 1.2.0 | 2026-11-06 | Updated for branch `comments-20261103` (PI comments of 2026-11-03), verified against its 2026-11-06 working tree: data-source redesign (`DataSourceTypeReference` with eight Published/Unpublished types, `DataSourceReference` with the PI's ten fields plus `EnteredBy`, CHECK constraints, mandatory data source for new samples, per-user lists and save-time ownership check, shared browser/server validator, new Data Source form section); the PI's 25-row polymer list; migrations T1/T3 with collation fix, self-check, MariaDB rehearsal and the release order backup → T1 → purge → T3 → code (§9.6, not yet deployed); home-map media-type colours, legend, concentration popups and HTML escaping; sidebar Interactive Map entry; `DB_PORT` in the app pool and backup script; removed test endpoints and 42 dead files; local MySQL 9.4 / MariaDB 10.6 test recipe; 21 test files / 122 tests; known issues refreshed |
+| 1.3.0 | 2026-11-17 | Rule change for branch `date-accessed-optional-unpublished` (based on `main` at `cd47d6a`): `date_accessed` optional for types 5–8, still required for 4 and blank for 1–3 — column table and `chk_date_accessed` (§5.3), new migration `20261117_relax_date_accessed_for_unpublished.sql` (§6.2, migration first, not yet applied to production), form field table and shared-validator helpers `allowsDateAccessed` / `getDataSourceRowState` (§7.2), tests (§8), sync rules (§11). Only the data-source sections were re-verified, against that branch's 2026-11-17 working tree; other sections are unchanged from 1.2.0 |
+| **1.4.0** | **2026-12-15** | Handover to a new maintainer: new [HANDOVER.md](HANDOVER.md); `database_init.sql` regenerated as the complete current schema and `init-db` made safe (§6.3); `.env` local by default, production settings in `.env.production` (§3.1); release state corrected, the 2026-11-07 release recorded as done and its purge steps removed (§9.6); deferred location save documented (§4.4, §7.2, §7.3); 24 test files / 193 tests; fixed items removed from §12 |
 
 ### Document conventions
 

@@ -1,75 +1,79 @@
 #!/usr/bin/env node
 
-// Database initialization script
+// Create the application database from database_init.sql (schema + reference
+// lists, no accounts and no sampling data).
+//
+// Usage: npm run init-db      (connection settings from .env)
+//
+// It only works on an EMPTY database. If the target already has tables it stops
+// without changing anything, so running it against a live database by mistake is
+// harmless.
 const mysql = require('mysql2/promise');
 const fs = require('fs').promises;
 const path = require('path');
 require('dotenv').config();
 
 async function initializeDatabase() {
+    const host = process.env.DB_HOST || 'localhost';
+    const port = Number.parseInt(process.env.DB_PORT, 10) || 3306;
+    const databaseName = process.env.DB_NAME || 'sweetl23_partner_demo';
     let connection;
-    
+
     try {
-        console.log('🚀 Starting database initialization...');
-        
-        // Create connection without specifying database
+        console.log(`Creating database ${databaseName} on ${host}:${port} ...`);
+
+        // Connect without a database first: it may not exist yet.
         connection = await mysql.createConnection({
-            host: process.env.DB_HOST || 'localhost',
+            host,
+            port,
             user: process.env.DB_USER || 'root',
             password: process.env.DB_PASS || 'mysql',
             charset: 'utf8mb4',
             multipleStatements: true
         });
-        
-        console.log('✅ Connected to MySQL server');
-        
-        const databaseName = process.env.DB_NAME || 'sweetl23_partner_demo';
+
+        const [existingTables] = await connection.query(
+            'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = ?',
+            [databaseName]
+        );
+        if (existingTables.length > 0) {
+            throw new Error(
+                `${databaseName} on ${host}:${port} already has ${existingTables.length} tables. ` +
+                'Nothing was changed. Use an empty database, or drop this one first if it is a local copy you no longer need.'
+            );
+        }
+
         await connection.query(
             `CREATE DATABASE IF NOT EXISTS ${mysql.escapeId(databaseName)}
              CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
         );
         await connection.changeUser({ database: databaseName });
 
-        // Read the repository's canonical schema file.
         const schemaPath = path.join(__dirname, '..', 'database_init.sql');
-        const schemaSql = await fs.readFile(schemaPath, 'utf8');
-        
-        console.log('📖 Read schema file');
-        
-        // Execute the schema SQL
-        console.log('🏗️  Creating database and tables...');
-        await connection.query(schemaSql);
-        
-        console.log('✅ Database schema created successfully!');
-        console.log('');
-        console.log('📊 Database Summary:');
-        console.log(`  • Database: ${databaseName}`);
-        console.log('  • Tables created:');
-        console.log('    - users (authentication)');
-        console.log('    - sample_data (main data storage)');
-        console.log('    - sample_types_ref (reference data)');
-        console.log('    - sessions (session storage)');
-        console.log('  • Default users created:');
-        console.log('    - admin / admin@example.com (password: admin123)');
-        console.log('    - testuser / test@example.com (password: test123)');
-        console.log('  • Sample data: 3 test records inserted');
-        console.log('');
-        console.log('🎉 Database initialization complete!');
-        console.log('💡 You can now start the application with: npm start');
-        
+        await connection.query(await fs.readFile(schemaPath, 'utf8'));
+
+        const [[{ tableCount }]] = await connection.query(
+            'SELECT COUNT(*) AS tableCount FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE()'
+        );
+        const [[{ polymerCount }]] = await connection.query(
+            'SELECT COUNT(*) AS polymerCount FROM PolymerType_Ref'
+        );
+        const [[{ sourceTypeCount }]] = await connection.query(
+            'SELECT COUNT(*) AS sourceTypeCount FROM DataSourceTypeReference'
+        );
+
+        console.log(`Done: ${tableCount} tables, ${polymerCount} polymers, ${sourceTypeCount} data-source types.`);
+        console.log('There are no user accounts yet. Start the app (npm run dev) and create one on /signup.');
     } catch (error) {
-        console.error('❌ Database initialization failed:', error.message);
-        
+        console.error('Database initialization failed:', error.message);
+
         if (error.code === 'ER_ACCESS_DENIED_ERROR') {
-            console.error('');
-            console.error('🔑 Access denied. Please check your database credentials in .env file:');
-            console.error('   DB_HOST, DB_USER, DB_PASS');
+            console.error('Check DB_USER and DB_PASS in .env (an empty DB_PASS is not supported).');
         } else if (error.code === 'ECONNREFUSED') {
-            console.error('');
-            console.error('🔌 Connection refused. Please make sure MySQL server is running.');
+            console.error('Check that the database server is running and that DB_HOST and DB_PORT in .env are right.');
         }
-        
-        process.exit(1);
+
+        process.exitCode = 1;
     } finally {
         if (connection) {
             await connection.end();
@@ -77,5 +81,4 @@ async function initializeDatabase() {
     }
 }
 
-// Run the initialization
 initializeDatabase();

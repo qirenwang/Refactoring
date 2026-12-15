@@ -16,8 +16,13 @@ const {
     validateDataSourceRules,
     validateNewSaveRules,
     getPublicationInputState,
-    listDataSources
+    listDataSources,
+    createPublication
 } = require('../routes/api')._internals;
+const {
+    DATA_SOURCE_MESSAGES,
+    getDataSourceRowState
+} = require('../public/js/publication-form-utils');
 
 const migration = fs.readFileSync(
     path.join(__dirname, '..', 'db', '20261105_redesign_data_source_tables.sql'),
@@ -61,15 +66,105 @@ test('published types need a year, unpublished types must not have one', () => {
         .some(message => /Leave the publication year blank/.test(message)));
 });
 
-test('only type 4 carries a valid access date', () => {
+test('access date: required for type 4, optional for types 5-8, blank for types 1-3', () => {
     const repository = { ...journalArticle, data_source_type_id: '4', date_accessed: '2026-10-15' };
     assert.deepEqual(errorsFor(repository), []);
-    assert.ok(errorsFor({ ...repository, date_accessed: '' })
-        .some(message => /Date accessed is required/.test(message)));
-    assert.ok(errorsFor({ ...repository, date_accessed: '2026-02-30' })
-        .some(message => /valid date/.test(message)));
-    assert.ok(errorsFor({ ...journalArticle, date_accessed: '2026-10-15' })
-        .some(message => /only applies to Public Database/.test(message)));
+    assert.deepEqual(errorsFor({ ...repository, date_accessed: '' }),
+        [DATA_SOURCE_MESSAGES.dateAccessedRequired]);
+    assert.deepEqual(errorsFor({ ...repository, date_accessed: '2026-02-30' }),
+        [DATA_SOURCE_MESSAGES.dateAccessedFormat]);
+
+    // Unpublished types: blank is fine, a given date must be a real date.
+    [5, 6, 7, 8].forEach(typeId => {
+        const unpublished = { ...journalArticle, data_source_type_id: String(typeId), publication_year: '' };
+        assert.deepEqual(errorsFor({ ...unpublished, date_accessed: '' }), [], `type ${typeId} blank`);
+        assert.deepEqual(errorsFor({ ...unpublished, date_accessed: '2026-10-15' }), [], `type ${typeId} dated`);
+        assert.deepEqual(errorsFor({ ...unpublished, date_accessed: '2026-02-30' }),
+            [DATA_SOURCE_MESSAGES.dateAccessedFormat], `type ${typeId} invalid`);
+    });
+
+    [1, 2, 3].forEach(typeId => {
+        assert.deepEqual(errorsFor({ ...journalArticle, data_source_type_id: String(typeId), date_accessed: '2026-10-15' }),
+            ['Leave the date accessed blank for journal articles, books, and reports (types 1-3).'], `type ${typeId}`);
+    });
+
+    // A new sample may cite an unpublished source that carries a date.
+    assert.deepEqual(validateDataSourceRules({
+        ...journalArticle, data_source_type_id: '7', publication_year: '', date_accessed: '2026-10-15'
+    }, { required: true }), []);
+});
+
+test('getDataSourceRowState shows, requires, and clears the type-dependent rows', () => {
+    const state = (typeId, fieldName, options) => getDataSourceRowState(typeId, fieldName, options);
+
+    // Unlocked: the row follows the type.
+    [1, 2, 3, 4].forEach(typeId => {
+        assert.deepEqual(state(String(typeId), 'publication_year'), { show: true, required: true, clear: false });
+    });
+    [5, 6, 7, 8].forEach(typeId => {
+        assert.deepEqual(state(String(typeId), 'publication_year'), { show: false, required: false, clear: true });
+    });
+    [1, 2, 3].forEach(typeId => {
+        assert.deepEqual(state(String(typeId), 'date_accessed'), { show: false, required: false, clear: true });
+    });
+    assert.deepEqual(state('4', 'date_accessed'), { show: true, required: true, clear: false });
+    [5, 6, 7, 8].forEach(typeId => {
+        assert.deepEqual(state(String(typeId), 'date_accessed'), { show: true, required: false, clear: false });
+    });
+    // No (or an unknown) type: hidden, but nothing is cleared yet.
+    ['', null, undefined, '9'].forEach(typeId => {
+        ['publication_year', 'date_accessed'].forEach(field => {
+            assert.deepEqual(state(typeId, field), { show: false, required: false, clear: false }, `${typeId} ${field}`);
+        });
+    });
+
+    // Locked to a saved source: shown if the field is required or has a value;
+    // never required, never cleared.
+    const locked = { locked: true, hasValue: false };
+    const lockedWithValue = { locked: true, hasValue: true };
+    assert.deepEqual(state('1', 'publication_year', locked), { show: true, required: false, clear: false });
+    assert.deepEqual(state('5', 'publication_year', locked), { show: false, required: false, clear: false });
+    assert.deepEqual(state('5', 'publication_year', lockedWithValue), { show: true, required: false, clear: false });
+    assert.deepEqual(state('4', 'date_accessed', locked), { show: true, required: false, clear: false });
+    assert.deepEqual(state('6', 'date_accessed', locked), { show: false, required: false, clear: false });
+    assert.deepEqual(state('6', 'date_accessed', lockedWithValue), { show: true, required: false, clear: false });
+    assert.deepEqual(state('2', 'date_accessed', locked), { show: false, required: false, clear: false });
+    assert.deepEqual(state('2', 'date_accessed', lockedWithValue), { show: true, required: false, clear: false });
+});
+
+test('createPublication writes the access date only for types that allow one', async () => {
+    const inserts = [];
+    const connection = {
+        execute: async (sql, params) => {
+            if (/SELECT MAX\(`data_source_id`\)/.test(sql)) {
+                return [[{ maxId: 40 }]];
+            }
+            if (/INSERT INTO DataSourceReference/.test(sql)) {
+                inserts.push(params);
+                return [{ affectedRows: 1 }];
+            }
+            throw new Error(`unexpected SQL: ${sql}`);
+        }
+    };
+    const DATE_ACCESSED_PARAM = 8;
+    const base = {
+        authorsOrOrganization: 'Lake Survey Team',
+        sourceTitle: 'Shoreline survey',
+        journalPublisherOrRepository: 'Lake Survey Team',
+        sourceIdentifierOrUrl: null,
+        projectOrCollectionName: null,
+        citationText: 'Lake Survey Team. Shoreline survey.'
+    };
+
+    assert.equal(await createPublication(connection,
+        { ...base, sourceTypeId: '5', publicationYear: null, dateAccessed: '2026-10-15' }, 6), 41);
+    await createPublication(connection, { ...base, sourceTypeId: '5', publicationYear: null, dateAccessed: null }, 6);
+    await createPublication(connection, { ...base, sourceTypeId: '1', publicationYear: '2025', dateAccessed: '2026-10-15' }, 6);
+    await createPublication(connection, { ...base, sourceTypeId: '4', publicationYear: '2025', dateAccessed: '2026-10-15' }, 6);
+
+    assert.deepEqual(inserts.map(params => params[DATE_ACCESSED_PARAM]), ['2026-10-15', null, null, '2026-10-15']);
+    assert.deepEqual(inserts.map(params => params[1]), [5, 5, 1, 4]);
+    assert.deepEqual(inserts.map(params => params[3]), [null, null, 2025, 2025]);
 });
 
 test('type, title, authors/organization, journal, and citation are required; unknown type rejected', () => {

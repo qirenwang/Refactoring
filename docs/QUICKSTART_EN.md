@@ -1,12 +1,17 @@
 # Quick Start Guide
 
-## Get Started in 5 Minutes
+Taking over the project? Start with [HANDOVER.md](./HANDOVER.md). It has the same set-up in more detail, with the expected result of every step.
+
+## Get Started
+
+You need Node.js 22 and an empty local database server (MariaDB 10.6 or MySQL).
 
 ### 1. Clone the Project and Install Dependencies
 
 ```bash
-cd /path/to/Refactoring
-npm install
+git clone https://github.com/qirenwang/Refactoring.git
+cd Refactoring
+npm ci
 ```
 
 ### 2. Configure Environment Variables
@@ -17,26 +22,32 @@ Copy the environment variable template and edit it:
 cp docs/env.template.txt .env
 ```
 
-Edit the `.env` file and configure the following required items:
+Edit the `.env` file and set the following items:
 
 ```bash
-# Development port
-PORT=3001
-
-# Database connection (remote server)
-DB_HOST=104.247.77.90
-DB_USER=your_username
-DB_PASS=your_password
+# Database on your own computer
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_USER=sweetlab_local
+DB_PASS=your_local_password
 DB_NAME=sweetl23_partner_demo
 
-# Session configuration
-SESSION_SECRET=your_random_secret_key
-SESSION_TIMEOUT=1800
+# Two different random values
+SESSION_SECRET=your_random_secret
+ACCOUNT_RECOVERY_ENCRYPTION_KEY=another_random_secret
 ```
 
-> Tip: See `docs/env.template.txt` for full environment variable documentation.
+> Tip: `docs/env.template.txt` explains every variable. Do not put the production database in `.env`.
 
-### 3. Start the Development Server
+### 3. Create the Database
+
+```bash
+npm run init-db
+```
+
+It prints `Done: 40 tables, 25 polymers, 8 data-source types.` and refuses to touch a database that already has tables.
+
+### 4. Start the Development Server
 
 ```bash
 npm run dev
@@ -52,9 +63,9 @@ Local access: http://localhost:3001
 Network access: http://192.168.x.x:3001
 ```
 
-### 4. Access the Application
+### 5. Access the Application
 
-Open your browser and navigate to: `http://localhost:3001`
+Open your browser and navigate to: `http://localhost:3001`. Create the first account on `/signup`.
 
 ---
 
@@ -103,14 +114,15 @@ Key files:
 ```bash
 npm run dev        # Development mode (nodemon hot reload)
 npm start          # Production mode
-npm run init-db    # Initialize database
+npm run init-db    # Create the tables and reference lists in an empty database
+npm test           # Run the tests (no database needed)
 ```
 
 ---
 
 ## Docker Quick Start
 
-If you need to deploy with Docker:
+`docker-compose.yml` is for a Linux host: it uses host networking and mounts your working copy, including `node_modules`. Production does not use it (manual §9.1), and local development does not need it.
 
 ```bash
 # Build and start
@@ -128,10 +140,11 @@ docker-compose down
 ## FAQ
 
 ### Q: Database connection failed?
-A: Check that the database credentials in `.env` are correct, and confirm the remote server (`104.247.77.90`) is accessible. Try a manual connection test:
+A: Check that the local database server is running and that the `DB_*` values in `.env` are correct (`DB_PASS` must not be empty). Try a manual connection test:
 ```bash
-mysql -h 104.247.77.90 -u <your_user> -p sweetl23_partner_demo
+mysql -h 127.0.0.1 -P 3306 -u sweetlab_local -p sweetl23_partner_demo
 ```
+If it says "Access denied" for an account created with host `'%'`, create the account with host `'localhost'` instead (HANDOVER.md, A3).
 
 ### Q: Port already in use?
 A: Change the `PORT` value in `.env` to another port (e.g., 3002). The default is 3001 to avoid conflicts with the Docker container.
@@ -143,12 +156,12 @@ A: Ensure the project uses `@napi-rs/canvas` rather than `canvas`. In Docker env
 A: View caching is disabled in development mode. If you still see cached content, clear your browser cache or use a hard refresh (Ctrl+Shift+R / Cmd+Shift+R).
 
 ### Q: Email sending fails?
-A: Check the SMTP configuration in `.env`. Ensure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS` are correctly set.
+A: The app runs without mail settings; only password-reset and contact-form mail is not sent. To send mail, set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS` in `.env`.
 
 ---
 
-Full documentation: [Developer Manual (English)](./DEVELOPER_MANUAL_EN.md) | [开发者手册 (中文)](./DEVELOPER_MANUAL.md)
+Full documentation: [Handover](./HANDOVER.md) | [Developer Manual (English)](./DEVELOPER_MANUAL_EN.md) | [开发者手册 (中文，已过时)](./DEVELOPER_MANUAL.md)
 
 ---
 
-*Last updated: 2026-02-13*
+*Last updated: 2026-12-15*
