@@ -9,6 +9,7 @@ async function checkTables() {
         
         connection = await mysql.createConnection({
             host: process.env.DB_HOST || 'localhost',
+            port: Number.parseInt(process.env.DB_PORT, 10) || 3306,
             user: process.env.DB_USER || 'root',
             password: process.env.DB_PASS || 'mysql',
             database: process.env.DB_NAME || 'sweetl23_partner_demo',
@@ -35,15 +36,15 @@ async function checkTables() {
             console.log('\n❌ Users table does not exist');
         }
         
-        // Check if sample_data table exists and has the right structure
+        // Check if the SampleDetails table exists and has the right structure
         try {
-            const [sampleColumns] = await connection.execute("DESCRIBE sample_data");
-            console.log('\n📊 Sample_data table structure:');
+            const [sampleColumns] = await connection.execute("DESCRIBE SampleDetails");
+            console.log('\n📊 SampleDetails table structure:');
             sampleColumns.forEach(col => {
                 console.log(`  • ${col.Field}: ${col.Type} ${col.Null === 'NO' ? 'NOT NULL' : 'NULL'}`);
             });
         } catch (err) {
-            console.log('\n❌ Sample_data table does not exist');
+            console.log('\n❌ SampleDetails table does not exist');
         }
         
         // Check if we have any users
@@ -56,10 +57,10 @@ async function checkTables() {
         
         // Check if we have any sample data
         try {
-            const [samples] = await connection.execute("SELECT COUNT(*) as count FROM sample_data");
+            const [samples] = await connection.execute("SELECT COUNT(*) as count FROM SampleDetails");
             console.log(`📈 Sample records: ${samples[0].count}`);
         } catch (err) {
-            console.log('\n❌ Cannot query sample_data table');
+            console.log('\n❌ Cannot query SampleDetails table');
         }
         
     } catch (error) {

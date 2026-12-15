@@ -5,6 +5,7 @@ tasks/
 # 忽略其他可能的大文件或缓存文件
 .DS_Store
 .env
+.env.*
 dist/
 build/
 
@@ -16,3 +17,6 @@ developer_manual/
 
 # Python bytecode caches (e.g. Testing/excel_verification/)
 __pycache__/
+
+# Local AI-assistant state (launch profiles, session notes)
+.claude/
