@@ -132,7 +132,7 @@ This creates the current structure and fills the reference lists. Do not run the
 npm test
 ```
 
-Expected: 193 tests, 193 pass, 0 fail.
+Expected: 219 tests, 219 pass, 0 fail.
 
 ### A7. Start the application
 
@@ -193,11 +193,13 @@ Once you have access, change the passwords the previous maintainer knew: cPanel,
 
 Manual §9 describes the server, the deploy commands and the firewall. Read it before your first release.
 
-### State on 2026-12-15
+### State on 2026-12-19
 
 - The live site runs commit `cd47d6a`, released on 2026-11-07.
 - Its database has every migration up to `20261105_polymer_table_v2.sql`.
-- `main` is one change ahead: the access date of a data source is optional for unpublished sources (types 5 to 8). That change is **not released yet**.
+- The repository is two changes ahead of the live site. Neither is **released yet**:
+  1. The access date of a data source is optional for unpublished sources (types 5 to 8).
+  2. The soil texture fields in step 4 of the entry form work: both dropdowns list their options when the step opens, the Soil Texture Method is stored, and Edit My Data shows the stored class and method.
 
 ### Production settings
 
@@ -209,9 +211,11 @@ node --env-file=.env.production scripts/backup-database.js
 
 Never start the application with it. A local copy connected to the production database takes password-reset jobs of real users, who then get a link to `localhost` or no mail at all.
 
-### Pending release: access date optional for unpublished sources
+### Pending release: access date and soil texture
 
-The database comes first. The new code on the old database fails to save a type 5 to 8 source that has an access date. The old code works on the new database.
+The two changes are released together, because both change `routes/api.js` and `public/js/form-handler.js`.
+
+The database comes first. The new code on the old database fails to save a type 5 to 8 source that has an access date, and it cannot store the Soil Texture Method. The old code works on the new database.
 
 1. Back up, and check that the new file in `db/backups/` ends with `SET FOREIGN_KEY_CHECKS=1;`.
 
@@ -219,16 +223,22 @@ The database comes first. The new code on the old database fails to save a type 
    node --env-file=.env.production scripts/backup-database.js
    ```
 
-2. Run the migration.
+2. Run the two migrations, in this order.
 
    ```bash
    node --env-file=.env.production scripts/update-database.js db/20261117_relax_date_accessed_for_unpublished.sql
    ```
 
-3. In phpMyAdmin, check that the rule has changed.
+   ```bash
+   node --env-file=.env.production scripts/update-database.js db/20261219_add_soil_texture_method.sql
+   ```
+
+   Each command must end with "Migration completed successfully." The second one rebuilds one small table, and saves wait for less than a second while it runs, so pick a quiet moment. If a command reports a failure, run it again; both files are safe to repeat.
+
+3. In phpMyAdmin, select the production database and check both changes. First the access-date rule:
 
    ```sql
-   SELECT CHECK_CLAUSE FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS WHERE CONSTRAINT_NAME = 'chk_date_accessed';
+   SELECT CHECK_CLAUSE FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND CONSTRAINT_NAME = 'chk_date_accessed';
    ```
 
    Expected:
@@ -237,10 +247,35 @@ The database comes first. The new code on the old database fails to save a type 
    `source_type_id` = 4 and `date_accessed` is not null or `source_type_id` in (5,6,7,8) or `source_type_id` in (1,2,3) and `date_accessed` is null
    ```
 
+   Then the new column:
+
+   ```sql
+   SHOW COLUMNS FROM SampleDetails LIKE 'Method_SoilTexture_Num';
+   ```
+
+   Expected: one row, with Type `int(11)` and Null `YES`.
+
+   And its foreign key:
+
+   ```sql
+   SELECT CONSTRAINT_NAME FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'SampleDetails' AND CONSTRAINT_NAME = 'FK_Sample_SoilTextureMethod' AND CONSTRAINT_TYPE = 'FOREIGN KEY';
+   ```
+
+   Expected: one row. If there is none, run the second migration again.
+
 4. Copy these four files to the server and into the container, as in manual §9.2: `routes/api.js`, `public/js/publication-form-utils.js`, `public/js/form-handler.js`, `views/data_forms/formpage2.ejs`.
-5. Check `https://entry.sweet-lab.org/api/health`. Then reload the entry form without the browser cache, choose the source type "Research or Laboratory Data" in step 2, and check that "Date Accessed" is shown without the (*) mark.
-6. To undo, put the previous four files back (`git show cd47d6a:<path>`). The database change can stay.
-7. Record the release in manual §9.6 and update this page.
+5. Check `https://entry.sweet-lab.org/api/health`. Then reload the entry form without the browser cache and check both changes. Nothing has to be saved for this.
+   - Step 2: choose the source type "Research or Laboratory Data" and check that "Date Accessed" is shown without the (*) mark.
+   - Step 3: choose "In Terrestrial Soil". Step 4: answer Yes, and check that "Soil Texture Classification" and "Soil Texture Method" list their options before you click Continue.
+
+   After the next real soil or sediment sample is saved, this query shows its class and method:
+
+   ```sql
+   SELECT SampleUniqueID, SoilTexture, Method_SoilTexture_Num FROM SampleDetails ORDER BY SampleUniqueID DESC LIMIT 5;
+   ```
+
+6. To undo, put the previous four files back (`git show cd47d6a:<path>`). The database changes can stay.
+7. Record the release in manual §9.6 (both rows) and update this page.
 
 ### Before the first release
 

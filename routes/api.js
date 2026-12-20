@@ -2253,6 +2253,7 @@ router.post('/save-form-data',
                 connection,
                 firstPresent(formData, 'soil_texture', 'soilTexture')
             );
+            const soilTextureMethodId = await resolveSoilTextureMethodId(connection, formData);
             const totalSampleAmountVal = firstPresent(
                 formData,
                 'total_sample_amount',
@@ -2318,6 +2319,7 @@ router.post('/save-form-data',
                 SoilSilt: parseNullableFloat(soilSiltVal),
                 SoilClay: parseNullableFloat(soilClayVal),
                 SoilTexture: soilTextureVal,
+                Method_SoilTexture_Num: soilTextureMethodId,
                 ReplicatesCount: parseNullableInt(formData.replicates_count),
                 TotalSampleAmount: parseNullableFloat(totalSampleAmountVal),
                 SampleUnit_Num: sampleUnitId,
@@ -2370,6 +2372,7 @@ router.post('/save-form-data',
                 SoilSilt: sampleDetailsData.SoilSilt,
                 SoilClay: sampleDetailsData.SoilClay,
                 SoilTexture: sampleDetailsData.SoilTexture,
+                Method_SoilTexture_Num: sampleDetailsData.Method_SoilTexture_Num,
                 ReplicatesCount: sampleDetailsData.ReplicatesCount,
                 TotalSampleAmount: sampleDetailsData.TotalSampleAmount,
                 SampleUnit_Num: sampleDetailsData.SampleUnit_Num,
@@ -2661,6 +2664,48 @@ async function resolveSoilTextureLabel(connection, value) {
         [parseInt(raw, 10)]
     );
     return rows.length > 0 ? String(rows[0].SoilTexture_Code).trim() : raw;
+}
+
+// The reverse, for the edit form: its soil-texture dropdown is keyed by the
+// SoilTexture_Ref ID, so a stored label has to go back as that ID or the
+// dropdown shows nothing (and saving page 4 again would blank the class).
+// A value that is already an ID (rows saved before labels were stored) or a
+// label that is not in the reference table is returned as it is.
+async function resolveSoilTextureFormValue(connection, storedValue) {
+    const raw = String(storedValue ?? '').trim();
+    if (!raw || /^\d+$/.test(raw)) return raw;
+    const [rows] = await connection.execute(
+        'SELECT SoilTextureUniqueID FROM SoilTexture_Ref WHERE TRIM(SoilTexture_Code) = ? ORDER BY SoilTextureUniqueID LIMIT 1',
+        [raw]
+    );
+    return rows.length > 0 ? String(rows[0].SoilTextureUniqueID) : raw;
+}
+
+// Soil texture method (form page 4): a Methods_Ref ID of MethodType
+// 'SoilTexture', stored in SampleDetails.Method_SoilTexture_Num. The form has
+// the field only for the two soil media types; for any other medium a
+// left-over value is ignored, as it was before the method was stored. An
+// empty value means no method was given.
+const SOIL_TEXTURE_MEDIA_TYPES = new Set(['soil_sediment', 'in_soil']);
+
+async function resolveSoilTextureMethodId(connection, formData) {
+    if (!SOIL_TEXTURE_MEDIA_TYPES.has(formData.media_type)) {
+        return null;
+    }
+
+    const rawMethodId = firstPresent(formData, 'soil_texture_method', 'soilTextureMethod');
+    if (rawMethodId === null || String(rawMethodId).trim() === '') {
+        return null;
+    }
+
+    const validatedMethodId = await assertMethodReference(
+        connection,
+        rawMethodId,
+        'SoilTexture',
+        'AppliesTo_SoilType',
+        'soil texture method'
+    );
+    return Number(validatedMethodId);
 }
 
 async function getWaterEnvTypeId(connection, environmentType) {
@@ -3331,7 +3376,10 @@ async function buildSampleFormData(connection, sampleId, userId) {
         total_suspended_solids: row.SuspendedSolids ?? '',
         dissolved_oxygen: row.DissolvedOxygen ?? '',
         conductivity: row.Conductivity ?? '',
-        soil_texture: row.SoilTexture ?? '',
+        // The stored label goes back as the SoilTexture_Ref ID the dropdown
+        // options carry; the method is already stored as its Methods_Ref ID.
+        soil_texture: await resolveSoilTextureFormValue(connection, row.SoilTexture),
+        soil_texture_method: row.Method_SoilTexture_Num != null ? String(row.Method_SoilTexture_Num) : '',
         surface_area_sampled: row.SurfaceAreaSampled ?? '',
         permeable_surfaces: row.PermeableSurfaces ?? '',
         impermeable_surfaces: row.ImpermeableSurfaces ?? '',
@@ -3390,7 +3438,8 @@ async function buildSampleFormData(connection, sampleId, userId) {
         'environment_type', 'volume_sampled', 'total_water_depth', 'sample_water_depth',
         'water_flow_velocity', 'turbidity', 'total_suspended_solids', 'dissolved_oxygen',
         'conductivity', 'sediment_depth', 'sediment_dry_weight', 'sediment_organic_matter',
-        'soil_depth', 'soil_sample_dry_weight', 'soil_organic_matter', 'surface_area_sampled',
+        'soil_depth', 'soil_sample_dry_weight', 'soil_organic_matter',
+        'soil_texture', 'soil_texture_method', 'surface_area_sampled',
         'permeable_surfaces', 'impermeable_surfaces', 'water_additional_notes',
         'sediment_additional_notes', 'soil_additional_notes', 'surface_additional_notes',
         'mixed_additional_notes'
@@ -3585,6 +3634,7 @@ async function updateSampleFromFormData(connection, sampleId, userId, formData) 
         connection,
         firstPresent(formData, 'soil_texture', 'soilTexture')
     );
+    const soilTextureMethodId = await resolveSoilTextureMethodId(connection, formData);
     const mediaAdditionalNotes = formData.water_additional_notes || formData.sediment_additional_notes ||
         formData.soil_additional_notes || formData.surface_additional_notes ||
         formData.mixed_additional_notes || null;
@@ -3629,6 +3679,7 @@ async function updateSampleFromFormData(connection, sampleId, userId, formData) 
         SoilSilt: parseNullableFloat(soilSiltVal),
         SoilClay: parseNullableFloat(soilClayVal),
         SoilTexture: soilTextureVal,
+        Method_SoilTexture_Num: soilTextureMethodId,
         ReplicatesCount: parseNullableInt(formData.replicates_count),
         TotalSampleAmount: parseNullableFloat(totalSampleAmountVal),
         SampleUnit_Num: sampleUnitId,
@@ -4909,6 +4960,11 @@ module.exports._internals = {
     insertPolymerDetails,
     replacePolymerDetails,
     loadPolymerFieldsForForm,
+    resolveSoilTextureLabel,
+    resolveSoilTextureFormValue,
+    resolveSoilTextureMethodId,
+    buildSampleFormData,
+    updateSampleFromFormData,
     POLYMER_OTHER_DESC_COLUMN,
     LOCATION_VALIDATION_RULES,
     hasLocationGroup,

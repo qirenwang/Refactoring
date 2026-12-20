@@ -5,7 +5,7 @@
 -- user accounts, no locations and no sampling data, and it drops nothing.
 --
 -- State: every migration in db/ up to and including
--- 20261117_relax_date_accessed_for_unpublished.sql is already built in, so do
+-- 20261219_add_soil_texture_method.sql is already built in, so do
 -- not run the files in db/ on a database created from this file.
 -- When you add a migration, make the same change here.
 --
@@ -1040,6 +1040,7 @@ CREATE TABLE `SampleDetails` (
   `Turbidity` decimal(12,6) DEFAULT NULL COMMENT 'Turbidity in NTU',
   `DissolvedOxygen` decimal(12,6) DEFAULT NULL COMMENT 'Dissolved oxygen in mg/L',
   `SoilTexture` tinytext DEFAULT NULL COMMENT 'USDA Soil Texture Classification',
+  `Method_SoilTexture_Num` int(11) DEFAULT NULL COMMENT 'Method used for the soil texture classification (Methods_Ref ID, MethodType SoilTexture); NULL when not given',
   `SamplingDepth` decimal(12,6) DEFAULT NULL COMMENT 'Depth of soil sample collection in meters',
   `SoilDryWeight` decimal(12,6) DEFAULT NULL COMMENT 'Soil dry weight in grams',
   `SoilOrganicMatter` decimal(12,6) DEFAULT NULL COMMENT 'Soil organic matter percentage',
@@ -1067,11 +1068,13 @@ CREATE TABLE `SampleDetails` (
   KEY `FK_Sample_MicroUnit` (`MicroplasticsSampleUnit_Num`),
   KEY `FK_Sample_FragmentUnit` (`FragmentsSampleUnit_Num`),
   KEY `FK_Sample_PackagingUnit` (`PackagingSampleUnit_Num`),
+  KEY `FK_Sample_SoilTextureMethod` (`Method_SoilTexture_Num`),
   CONSTRAINT `FK_Sample_Event` FOREIGN KEY (`SamplingEvent_Num`) REFERENCES `SamplingEvent` (`SamplingEventUniqueID`),
   CONSTRAINT `FK_Sample_FragmentUnit` FOREIGN KEY (`FragmentsSampleUnit_Num`) REFERENCES `Units_Ref` (`UnitsUniqueID`) ON UPDATE CASCADE,
   CONSTRAINT `FK_Sample_Media` FOREIGN KEY (`MediaType_SelectID`) REFERENCES `MediaType_WithinLitterWaterSoil_Ref` (`MediaTypeUniqueID`),
   CONSTRAINT `FK_Sample_MicroUnit` FOREIGN KEY (`MicroplasticsSampleUnit_Num`) REFERENCES `Units_Ref` (`UnitsUniqueID`) ON UPDATE CASCADE,
   CONSTRAINT `FK_Sample_PackagingUnit` FOREIGN KEY (`PackagingSampleUnit_Num`) REFERENCES `Units_Ref` (`UnitsUniqueID`) ON UPDATE CASCADE,
+  CONSTRAINT `FK_Sample_SoilTextureMethod` FOREIGN KEY (`Method_SoilTexture_Num`) REFERENCES `Methods_Ref` (`MethodsUniqueID`) ON UPDATE CASCADE,
   CONSTRAINT `FK_Sample_Unit` FOREIGN KEY (`SampleUnit_Num`) REFERENCES `Units_Ref` (`UnitsUniqueID`) ON UPDATE CASCADE,
   CONSTRAINT `FK_Sample_WaterEnv` FOREIGN KEY (`WaterEnvType_SelectID`) REFERENCES `WaterEnvType_Ref` (`WaterEnv_UniqueID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
