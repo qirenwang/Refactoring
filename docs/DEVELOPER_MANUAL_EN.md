@@ -2,17 +2,19 @@
 
 | | |
 |---|---|
-| **Document version** | 1.4.0 |
-| **Date** | 2026-12-15 |
-| **Supersedes** | 1.3.0 (2026-11-17) |
+| **Document version** | 1.5.1 |
+| **Date** | 2026-12-20 |
+| **Supersedes** | 1.5.0 (2026-12-19) |
 | **Application** | `mp-data-entry-nodejs` 1.0.0 (package.json), repository `qirenwang/Refactoring`, branch `main` |
-| **Verified against** | 1.4.0: set-up, bootstrap schema, test counts and release state (§3, §5 introduction, §6.1–6.3, §8, §9.6, §12) on 2026-12-15. 1.3.0: the data-source sections only, against the working tree of branch `date-accessed-optional-unpublished` (based on `main` at `cd47d6a`) on 2026-11-17. Everything else as in 1.2.0: the `comments-20261103` working tree on 2026-11-06 (commit `8c5f194` plus the uncommitted 2026-11-06 batch fixes), the production schema dump `sweetl23_partner_demo_20260818_105317.sql`, and the two 2026-11-05 migrations rehearsed on local MySQL 9.4 and MariaDB 10.6 |
+| **Verified against** | 1.5.1: the release state only (§5 introduction, §6.2, §9.6), after the release of 2026-12-20. 1.5.0: the soil-texture fields only (§4.4, §5.3, §6.2, §6.3, §7.2, §8, §9.6, §12), against the working tree of branch `soil-texture-dropdowns-20261219` (based on `main` at `f1953ae`) on 2026-12-19; the migration was rehearsed on local MariaDB 10.6 and MySQL 9.4 and the save, edit and update round trip was run against a local MariaDB 10.6 database. 1.4.0: set-up, bootstrap schema, test counts and release state (§3, §5 introduction, §6.1–6.3, §8, §9.6, §12) on 2026-12-15. 1.3.0: the data-source sections only, against the working tree of branch `date-accessed-optional-unpublished` (based on `main` at `cd47d6a`) on 2026-11-17. Everything else as in 1.2.0: the `comments-20261103` working tree on 2026-11-06 (commit `8c5f194` plus the uncommitted 2026-11-06 batch fixes), the production schema dump `sweetl23_partner_demo_20260818_105317.sql`, and the two 2026-11-05 migrations rehearsed on local MySQL 9.4 and MariaDB 10.6 |
 
 Version 1.1.0 was rewritten from a full audit of the code base and the live database schema. Version 1.2.0 brings it up to date with branch `comments-20261103`: the data-source redesign (eight source types, `DataSourceReference`), the PI's 25-row polymer list, the home-map colours and popups, the sidebar map entry, `DB_PORT` support, the new tests and the removal of the dead files that 1.1.0 listed. Both 2026-11-05 migrations and the matching code went live on 2026-11-07 (§9.6). Legacy artefacts still present in the repository are listed in §12 so nobody has to rediscover them.
 
-Version 1.3.0 (2026-11-17) changes one rule: `date_accessed` is now optional for the Unpublished source types 5–8 (still required for type 4 and still blank for types 1–3), in the form, the shared validator and the `chk_date_accessed` CHECK, via the new migration `db/20261117_relax_date_accessed_for_unpublished.sql` (§5.3, §6.2, §7.2). Only the data-source sections were re-verified for 1.3.0. **This change is in `main` but not released** (state on 2026-12-15); the release steps are in [HANDOVER.md](HANDOVER.md), Part C.
+Version 1.3.0 (2026-11-17) changes one rule: `date_accessed` is now optional for the Unpublished source types 5–8 (still required for type 4 and still blank for types 1–3), in the form, the shared validator and the `chk_date_accessed` CHECK, via the new migration `db/20261117_relax_date_accessed_for_unpublished.sql` (§5.3, §6.2, §7.2). Only the data-source sections were re-verified for 1.3.0. It was released on 2026-12-20 (§9.6).
 
 Version 1.4.0 (2026-12-15) prepares the project for a new maintainer, who starts with [HANDOVER.md](HANDOVER.md). `database_init.sql` is now the complete current schema, so `npm run init-db` builds a working database from nothing (§6.3). `.env` describes the developer's own computer, and production settings live in a separate `.env.production` (§3.1). The release of 2026-11-07 is recorded as done (§9.6).
+
+Version 1.5.0 (2026-12-19) repairs the two soil-texture fields of form page 4, Soil Texture Classification and Soil Texture Method. Their dropdowns are now filled as soon as page 4 is shown; a tester had found them empty until the next page was loaded. The method is now stored, in the new column `SampleDetails.Method_SoilTexture_Num` (migration `db/20261219_add_soil_texture_method.sql`); before, the server dropped it at every save. The edit form now shows the stored class and method (§4.4, §5.3, §6.2, §7.2). Only these parts were re-verified for 1.5.0. It was released on 2026-12-20, together with the change of 1.3.0 (§9.6); version 1.5.1 records that release.
 
 ---
 
@@ -107,7 +109,7 @@ Refactoring/
 ├── routes/
 │   ├── auth.js                     # /auth/* – captcha, login, signup, logout, password reset, account recovery
 │   ├── pages.js                    # EJS page routes
-│   └── api.js                      # /api/* – ~4,920 lines, all data endpoints
+│   └── api.js                      # /api/* – ~4,980 lines, all data endpoints
 ├── services/
 │   ├── emailService.js             # Nodemailer transport + 4 mail functions
 │   └── accountRecoveryOutbox.js    # Durable, lease-based e-mail worker for password-reset mail
@@ -123,7 +125,7 @@ Refactoring/
 ├── views/                          # EJS pages (standalone HTML each), partials/, data_forms/ (formpage2–5)  (§7)
 ├── public/
 │   └── css/  js/  assets/          # static files served by express.static (§7)
-├── test/                           # 24 node --test files (§8)
+├── test/                           # 26 node --test files (§8)
 ├── Testing/                        # manual QA artefacts: bug report, Excel verification toolkit (python; pre-2026-11 table names, §12)
 ├── docs/                           # HANDOVER.md, this manual (ZH version outdated), quick starts, env template
 ├── img/                            # unnamed.png only – referenced nowhere, not served (§12)
@@ -196,7 +198,7 @@ npm ci
 npm run init-db    # create the tables in an empty local database (§6.3)
 npm run dev        # nodemon app.js on PORT (default 3001)
 npm start          # node app.js
-npm test           # 24 test files (193 tests), no database needed
+npm test           # 26 test files (219 tests), no database needed
 ```
 
 The full set-up, with the expected result of each step, is in [HANDOVER.md](HANDOVER.md), Part A.
@@ -291,7 +293,7 @@ Password policy (`utils/account-recovery.js:88`): ≥ 8 characters with lower-ca
 
 There is no layout file and no `pageSpecificJS` mechanism (both were removed on 2026-11-06); every rendered view hard-codes its own `<script>` tags. `/home` passes `currentPage: 'home'`, which highlights the sidebar's **Interactive Map** entry.
 
-### 4.4 API (`routes/api.js`, ~4,920 lines)
+### 4.4 API (`routes/api.js`, ~4,980 lines)
 
 All responses are JSON `{ success, message?, data?, errors? }`. Auth = `requireAuth`. The router has 29 registrations (the two data-source routes each answer on two paths); the tables below list all of them. Removed on this branch: `POST /api/test-save` (unauthenticated session echo), `POST /api/add-test-location-data` (seeded test rows) and a second, shadowed `GET /api/map-data`.
 
@@ -359,7 +361,7 @@ The listing (`listDataSources`) and the save-time check (`resolvePublicationId`)
 | POST | `/api/upload-file-data` | ✔ | multer upload (`dataFile`, csv/xlsx/json ≤ 10 MB) — acknowledges only |
 | GET | `/api/download-template` | ✔ | CSV template |
 
-**`POST /api/save-form-data` transaction** (`api.js:2061-2600`):
+**`POST /api/save-form-data` transaction** (`api.js:2061-2603`):
 
 ```
 pre-checks: validatePercentageGroups, validateNewSaveRules({ requireDataSource: true }), normalizeSamplingEventDates
@@ -369,7 +371,11 @@ BEGIN
                          not one of yours…" unless it passes MY_DATA_SOURCE_CONDITION), or INSERT a new row
                          (id = MAX+1 via nextTableId(), EnteredBy = session user); no data source → 400
  2. SamplingEvent        id = MAX+1; PublicationID_Num = step 1; weather → WeatherType_Ref ids; DeviceInstallationPeriod = date mode; UserSamplingID = session user
- 3. SampleDetails        id = MAX+1; ~40 columns via insertFromMap() (filtered against the live schema by getTableColumns())
+ 3. SampleDetails        id = MAX+1; ~40 columns via insertFromMap() (filtered against the live schema by getTableColumns());
+                         SoilTexture = the label of the chosen class (resolveSoilTextureLabel()); Method_SoilTexture_Num =
+                         the chosen soil-texture method, checked by resolveSoilTextureMethodId() (400 if the ID is not a
+                         SoilTexture method); the method is read for media soil_sediment and in_soil only and is
+                         ignored for the others
  4. MicroplasticsInSample (only if microplastics data present; id = MAX+1) → MicroplasticsPolymerDetails via insertPolymerDetails()
  5. FragmentsInSample     (only if fragments data present; id = MAX+1)      → FragmentsPolymerDetails
  6. detail rows via insertDetailRows(): FragmentsColor/Form/Opacity/Purposes, MicroplasticsColor/Opacity/Size/Form(shape)/Form(texture)
@@ -379,9 +385,9 @@ ROLLBACK on error → status error.statusCode || 500 (stack only in development)
 
 Polymer inserts assert the schema before writing (`assertDecimalPercentageStorage`, `assertAutoIncrementColumn`, `assertPolymerOtherDescColumn`, `assertSubmittedPolymerTotal`) and read the rows back afterwards (`assertStoredPolymerDetails`).
 
-**Edit flow** (`GET` then `PUT /api/my-samples/:id/form-data`): `buildSampleFormData()` joins `SampleDetails ⋈ SamplingEvent ⋈ DataSourceReference ⋈ Location ⋈ MediaType ⋈ WaterEnvType ⋈ Units_Ref×4` (gated on ownership), flattens to the form's snake_case keys (the data source as `data_source_id`, `data_source_type_id` and the other detail field names), then loads the two `*InSample` rows, polymer fields (`loadPolymerFieldsForForm`) and each detail group (`loadDetailRowsForForm`). `PUT` validates (`includeLegacyColumnGroups: false`; `validateNewSaveRules` **without** `requireDataSource`), then in one transaction: insert of a new page-1 location, if there is one → ownership check → `resolvePublicationId` (same ownership rule as a new sample) → `UPDATE SamplingEvent` → `UPDATE SampleDetails` → `upsertChildRow` for both `*InSample` → `replacePolymerDetails` ×2 → nine `replaceDetailRows` configs. **An omitted detail group is left untouched; an explicitly submitted `[]` clears it.** Shape and texture share `MicroplasticsFormDetails`, so both must be sent together (400 otherwise). Data source on edit: a payload without any data-source field keeps the sample's current one; a sample that has a data source cannot lose it (400 "…cannot be removed"); a legacy sample saved before data sources became mandatory may stay without one, and the response then carries `notice: 'This sample has no data source yet…'`.
+**Edit flow** (`GET` then `PUT /api/my-samples/:id/form-data`): `buildSampleFormData()` joins `SampleDetails ⋈ SamplingEvent ⋈ DataSourceReference ⋈ Location ⋈ MediaType ⋈ WaterEnvType ⋈ Units_Ref×4` (gated on ownership), flattens to the form's snake_case keys (the data source as `data_source_id`, `data_source_type_id` and the other detail field names), then loads the two `*InSample` rows, polymer fields (`loadPolymerFieldsForForm`) and each detail group (`loadDetailRowsForForm`). The soil texture class is stored as its label, but the form's dropdown is keyed by the `SoilTexture_Ref` ID, so `soil_texture` goes back as that ID (`resolveSoilTextureFormValue()`; a stored ID, or a label that is not in the list, goes back unchanged, and the form keeps it as an extra option, §7.2); `soil_texture_method` is the stored `Method_SoilTexture_Num`. `additional_info` is `yes` as soon as one page-4 value is stored, the class or the method alone included. `PUT` validates (`includeLegacyColumnGroups: false`; `validateNewSaveRules` **without** `requireDataSource`), then in one transaction: insert of a new page-1 location, if there is one → ownership check → `resolvePublicationId` (same ownership rule as a new sample) → `UPDATE SamplingEvent` → `UPDATE SampleDetails` (it always writes `SoilTexture` and `Method_SoilTexture_Num`, so an emptied dropdown clears the stored value) → `upsertChildRow` for both `*InSample` → `replacePolymerDetails` ×2 → nine `replaceDetailRows` configs. **An omitted detail group is left untouched; an explicitly submitted `[]` clears it.** Shape and texture share `MicroplasticsFormDetails`, so both must be sent together (400 otherwise). Data source on edit: a payload without any data-source field keeps the sample's current one; a sample that has a data source cannot lose it (400 "…cannot be removed"); a legacy sample saved before data sources became mandatory may stay without one, and the response then carries `notice: 'This sample has no data source yet…'`.
 
-`module.exports._internals` exposes the pure helpers used by the tests (`getFragmentDebrisCount`, `buildFragmentCountColumns`, `validateNumericRanges`, `validateNewSaveRules`, `validateDataSourceRules`, `getPublicationInputState`, `listDataSources`, `resolvePublicationId`, `insertPolymerDetails`, `replacePolymerDetails`, `loadPolymerFieldsForForm`, …). Data-source input is read under the new field names first, with the pre-redesign `publication_*` names as fallbacks (`DATA_SOURCE_FIELD_ALIASES`).
+`module.exports._internals` exposes the pure helpers used by the tests (`getFragmentDebrisCount`, `buildFragmentCountColumns`, `validateNumericRanges`, `validateNewSaveRules`, `validateDataSourceRules`, `getPublicationInputState`, `listDataSources`, `resolvePublicationId`, `insertPolymerDetails`, `replacePolymerDetails`, `loadPolymerFieldsForForm`, `resolveSoilTextureLabel`, `resolveSoilTextureFormValue`, `resolveSoilTextureMethodId`, `buildSampleFormData`, `updateSampleFromFormData`, …). Data-source input is read under the new field names first, with the pre-redesign `publication_*` names as fallbacks (`DATA_SOURCE_FIELD_ALIASES`).
 
 ### 4.5 E-mail (`services/emailService.js`)
 
@@ -418,7 +424,7 @@ Started once from `app.listen`'s callback (`startAccountRecoveryOutboxWorker`). 
 
 ## 5. Database Schema
 
-Source of truth: `database_init.sql` (40 tables, InnoDB, `utf8mb4_unicode_ci`), which contains every migration up to and including `20261117_relax_date_accessed_for_unpublished.sql` (§6.3). Until that last migration is released (§9.6), production differs from it in one rule: the old `chk_date_accessed` allows an access date for type 4 only. The January-2026 dump in `db/` is **not** current.
+Source of truth: `database_init.sql` (40 tables, InnoDB, `utf8mb4_unicode_ci`), which contains every migration up to and including `20261219_add_soil_texture_method.sql` (§6.3). Production has had all of them since the release of 2026-12-20 (§9.6). The January-2026 dump in `db/` is **not** current.
 
 ### 5.1 Table inventory
 
@@ -514,7 +520,7 @@ Ten CHECK constraints enforce the date model: year 1000–9999; month 1–12; a 
 | Media | `MediaType_SelectID` → `MediaType_WithinLitterWaterSoil_Ref`; `MediaSubType` varchar(100); `WaterEnvType_SelectID` → `WaterEnvType_Ref`; `WaterTypeOtherDescription`, `SedimentTypeOtherDescription`, `MixedMediaDescription`, `MediaAdditionalNotes` mediumtext |
 | Counts | `FragLargerThan5mm_Count` int (fragments **and** whole packaging together); `Micro5mmAndSmaller_Count` int; `ReplicatesCount` int |
 | Water | `VolumeSampled`, `WaterDepth`, `SampleWaterDepth`, `FlowVelocity`, `SuspendedSolids`, `Conductivity`, `Turbidity`, `DissolvedOxygen` decimal(12,6) |
-| Soil | `SoilTexture` tinytext (**label, not an FK**), `SamplingDepth`, `SoilDryWeight`, `SoilOrganicMatter`, `SoilSand`, `SoilSilt`, `SoilClay`, `SoilMoisture_Percent` decimal(12,6) |
+| Soil | `SoilTexture` tinytext (**label, not an FK**); `Method_SoilTexture_Num` int NULL → `Methods_Ref` (`FK_Sample_SoilTextureMethod`, ON UPDATE CASCADE; a `MethodType` `SoilTexture` row, since 1.5.0); `SamplingDepth`, `SoilDryWeight`, `SoilOrganicMatter`, `SoilSand`, `SoilSilt`, `SoilClay`, `SoilMoisture_Percent` decimal(12,6) |
 | Surface | `SurfaceAreaSampled`, `PermeableSurfaces`, `ImpermeableSurfaces` decimal(12,6) |
 | Amounts | `TotalSampleAmount` + `SampleUnit_Num` → `Units_Ref`; `MicroplasticsSampleAmount` + `MicroplasticsSampleUnit_Num`; `FragmentsSampleAmount` + `FragmentsSampleUnit_Num`; `PackagingSampleAmount` + `PackagingSampleUnit_Num` (legacy, still present and still written) |
 | | `DateEntered` datetime NOT NULL default now |
@@ -608,8 +614,9 @@ Removing an option: `DELETE` works only while no sample row references it (RESTR
 | `20261105_redesign_data_source_tables.sql` ("T1") | data-source redesign, details below | **migration first, code in the same maintenance window** (§9.6) |
 | `20261105_polymer_table_v2.sql` ("T3") | the PI's 25-row polymer list, details below | after T1 (with a purge in between on 2026-11-07, so that the five retired polymers could be deleted), then code |
 | `20261117_relax_date_accessed_for_unpublished.sql` | relaxes `chk_date_accessed` so `date_accessed` is optional for types 5–8, and updates the column comment; details below | **migration first**, then `publication-form-utils.js` + `routes/api.js`, `form-handler.js`, `formpage2.ejs` (needs T1) |
+| `20261219_add_soil_texture_method.sql` | adds `SampleDetails.Method_SoilTexture_Num` (int NULL, index, FK → `Methods_Ref`), so the Soil Texture Method of form page 4 is stored; details below | either order for this migration (`routes/api.js` + `form-handler.js`); released together with `20261117_…`, whose migration must run first (§9.6) |
 
-State of production on 2026-12-15: the first sixteen were applied by 2026-08-18, the two 2026-11-05 migrations on 2026-11-07. **`20261117_relax_date_accessed_for_unpublished.sql` is not applied yet** (§9.6).
+State of production on 2026-12-20: the first sixteen were applied by 2026-08-18, the two 2026-11-05 migrations on 2026-11-07, and `20261117_relax_date_accessed_for_unpublished.sql` and `20261219_add_soil_texture_method.sql` on 2026-12-20 (§9.6). Every migration in `db/` is applied.
 
 **`20261105_redesign_data_source_tables.sql` (T1)** — PI request Comments-20261103; every step is guarded, so a re-run is a no-op.
 1. Self-check before any change: if a data source that is or will be on a Published type (1–4) has no year, the run aborts with `Table '<db>.ABORTED - type 1-4 data source has no Year - fill Year first' doesn't exist` (the file selects from a non-existent table because `SIGNAL` needs a stored program). On the current production schema `Publications.Year` is `INT NOT NULL`, so this only guards a NULL-able year column (e.g. after an earlier failed run).
@@ -626,6 +633,8 @@ The old `routes/api.js` reads `PubSource_Ref` / `Publications` and fails with "T
 
 **`20261117_relax_date_accessed_for_unpublished.sql`** — rule change of 2026-11-17: an access date may now be given (but need not be) for Unpublished sources (types 5–8). It drops and re-creates `chk_date_accessed` with the definition in §5.3 (same name) and updates the `date_accessed` column comment; no data and nothing else in the schema is touched. A self-check runs first and aborts, before anything is changed, if an existing row would break the new rule (the same `ABORTED - …` device as T1; it can only fire where the constraint is missing). The DROP is guarded, the ADD is not, so anything unexpected fails loudly. A re-run is safe: it re-creates the same constraint and comment. If a run stops between the DROP and the ADD (e.g. a lost connection) the table is left without the constraint until the file is run again, so check `INFORMATION_SCHEMA.CHECK_CONSTRAINTS` after the run; the application's own validation enforces the rule in the meantime. Rehearsed on 2026-11-17 on local MariaDB 10.6.28 and MySQL 9.4.0 (first run, re-run, abort path, and the application's own insert before and after). Run it **before** deploying the matching code: the old schema rejects a type 5–8 row with an access date, which the new form and API accept. The old code keeps working against the relaxed schema (it simply never sends such a date). Covered by `test/date-accessed-relaxed-migration.test.js`.
 
+**`20261219_add_soil_texture_method.sql`** — form page 4 asks for a Soil Texture Method next to the Soil Texture Classification, and `Methods_Ref` has had the two methods since May 2026 (`MethodType` `SoilTexture`, `AppliesTo_SoilType` = 1), but no column held the choice and the server did not read it, so it was lost at every save. Step 1 adds `SampleDetails.Method_SoilTexture_Num` (`INT NULL`, after `SoilTexture`) with the index `FK_Sample_SoilTextureMethod`; step 2 adds the foreign key of the same name to `Methods_Ref (MethodsUniqueID)`, `ON UPDATE CASCADE`: the same shape as `MicroplasticsInSample.Method_Polymer_Num`. Each step first looks in `INFORMATION_SCHEMA`, so a re-run does nothing and a run that stopped between the two steps is completed by running the file again. No data is changed: the column is NULL on every existing row, because the method of those samples was never stored. Either deploy order works: the old code ignores the column, and the new code only writes columns that exist (`insertFromMap()` / `updateFromMap()`), so before the migration it saves as before, without the method. Step 2 copies the table, because a foreign key cannot be added in place while `foreign_key_checks` is on; saves wait while it runs, which is well under a second for a table of this size. The header gives the two statements for going back (foreign key first). Rehearsed on 2026-12-19 on local MariaDB 10.6.28 (a copy of the 2026-11-07 backup: first run, re-run, re-run after dropping only the foreign key, a rejected invalid ID, going back and applying again) and on MySQL 9.4.0; on both engines a database built from the previous `database_init.sql` plus this migration has the same structure as one built from the new `database_init.sql`. Covered by `test/soil-texture-method.test.js`.
+
 **`20261105_polymer_table_v2.sql` (T3)** — replaces the 20-row list with the PI's 25 rows.
 - Adds `Polymer_AltCodes`, `CommonApplications`, `ClassificationNotes`.
 - Updates the 15 continuing rows **in place** (matched by old or new code, only while `CommonApplications` IS NULL), so their `PolymerUniqueID` — the FK target of both polymer-details tables — never changes. Only PETE → PET changes a form field name (`mp_polymer_pete` → `mp_polymer_pet`); Rubber/Bitumen/Other only change case, which the field-name normalisation ignores. `PolymerType_Legacy = 'PETE'` snapshots on saved detail rows are rewritten to `'PET'`, because the edit-sample loader refuses a snapshot that disagrees with its reference code.
@@ -636,10 +645,10 @@ The old `routes/api.js` reads `PubSource_Ref` / `Publications` and fails with "T
 
 ### 6.3 Bootstrap files — status
 
-- **`database_init.sql`** (repo root, run by `npm run init-db`): the complete current schema and the 430 reference rows, with no accounts, locations or samples. It was generated on 2026-12-15 by replaying the November migrations and `20261117_…` on the production backup of 2026-11-07. The result was compared table by table with that replay, and its reference lists with the live site's `/api/references`; both matched. It loads on MariaDB 10.6 and MySQL 9.4. One spelling differs from production: nine date columns use `DEFAULT (curdate())` instead of `DEFAULT current_timestamp()`, which MySQL rejects for a date.
+- **`database_init.sql`** (repo root, run by `npm run init-db`): the complete current schema and the 430 reference rows, with no accounts, locations or samples. It was generated on 2026-12-15 by replaying the November migrations and `20261117_…` on the production backup of 2026-11-07. The result was compared table by table with that replay, and its reference lists with the live site's `/api/references`; both matched. The change of `20261219_…` was added to it by hand on 2026-12-19; on both engines the previous file plus that migration and the new file give the same structure. It loads on MariaDB 10.6 and MySQL 9.4. One spelling differs from production: nine date columns use `DEFAULT (curdate())` instead of `DEFAULT current_timestamp()`, which MySQL rejects for a date.
 - **`scripts/init-database.js`** creates the database if needed and runs that file. It stops without changing anything when the database already has tables, so it cannot damage production.
 - **`db/sweetl23_partner_demo_202601181155.sql`**: the January-2026 pre-refactor snapshot (26 tables, package family, no publications/methods/opacity/etc.). Useful as a migration-rehearsal fixture; not a deployment artefact.
-- **To get an empty, current database**, run `npm run init-db`. **To work with real data**, restore a `db/backups/*.sql` dump (it contains `CREATE DATABASE`/`USE` and every table) and apply the migrations newer than the dump. For the dumps of 2026-08-18 and 2026-11-07 these are T1, T3 and `20261117_…`, in that order; both were tested on 2026-12-15. The five retired polymers then stay in the list, because the old samples use them.
+- **To get an empty, current database**, run `npm run init-db`. **To work with real data**, restore a `db/backups/*.sql` dump (it contains `CREATE DATABASE`/`USE` and every table) and apply the migrations newer than the dump. For the dumps of 2026-08-18 and 2026-11-07 these are T1, T3, `20261117_…` and `20261219_…`, in that order. The first three were tested on both dumps on 2026-12-15, and all four on the 2026-11-07 dump on 2026-12-19 (MariaDB 10.6). Without `20261219_…` nothing fails, but the Soil Texture Method is not stored. The five retired polymers then stay in the list, because the old samples use them.
 
 ---
 
@@ -662,7 +671,7 @@ Progress-bar labels vs page headings:
 | 1 | Location | Location Information | inline in `enter_data_by_form.ejs` | either an existing location (`location_id`) or a new one: name, short code, description, lat/long via Leaflet map, acres, street/city/state/country with **Find Address on Map** (`/api/geocode/address`), or ZIP only. A new location is only checked on Continue; it is written together with the sample on Save (`location-form-utils.js`), so an abandoned entry leaves nothing behind |
 | 2 | Sampling Event | Sampling Event Information | `formpage2.ejs` | `device_installation_period` (no/yes); start date as `start_year` (required) + optional `start_month`/`start_day`; end date components shown only for device periods; `sample_time`, `sample_description`; **Data Source** section (mandatory, see below); weather (`air_temp`, `current_conditions`, `rainfall`) |
 | 3 | Media Information | From what media did you collect plastic? | `formpage3.ejs` | `media_type`: water (+ `water_type`, other description), soil_sediment (+ `sediment_type`), in_soil, soil_litter, mixed_composite (+ description) |
-| 4 | Additional Information | Additional Sampling Information | `formpage4.ejs` | `additional_info` yes/no gating one media-specific block: water measurements, sediment/soil depth-weight-organic-texture (+ texture method), surface area/permeability, mixed notes |
+| 4 | Additional Information | Additional Sampling Information | `formpage4.ejs` | `additional_info` yes/no gating one media-specific block: water measurements, sediment/soil depth-weight-organic-texture (+ texture method), surface area/permeability, mixed notes. The two soil-texture dropdowns are filled from the reference lists when the page is cloned (see **Reference lists** below) |
 | 5 | Particle Details | Sample Details | `formpage5.ejs` | `has_quantitative_data`; `total_sample_amount` + `sample_unit`; **counts** `microplastics_count`, `fragments_count`; **Microplastics Details** (mass, polymer-ID method, percent-estimate method, detail sections Size Classes / Color Types / Opacity Types / Shapes / Textures, dynamic polymer list); **Fragments Details** (mass, methods, sections Purposes / Color Types / Textures / Opacity Types, dynamic polymer list) |
 | 6 | Confirmation | Review and Submit | inline `<template id="template-form-page6">` | Data Summary (`generateSummary()`), `additional_notes`, **Save and Continue**, then next-step buttons A) new location/date, B) different media type, C) additional sample, D) new case, same data source |
 
@@ -670,7 +679,7 @@ Progress-bar labels vs page headings:
 
 **State**: one `formData` object mirrored into `sessionStorage['microplastics_form_data']`; data-source carry-forward per location in `sessionStorage['microplastics_publication_by_location']` (key name unchanged); `window.resetInMemoryFormData()` clears the in-memory copy so a reload cannot resurrect stale values. Pre-redesign `publication_*` keys found in either store are migrated to the new field names on load (`migrateLegacyDataSourceFields`).
 
-**Reference lists**: `initializeReferenceData()` fetches `/api/references` and `/api/data-sources?scope=mine` once, then `populateReferenceDrivenControls()` fills unit/soil-texture/method selects and the data-source type select, `populatePublicationControls()` fills the "Select Existing Data Source" list, `restoreDetailRowsFromFormData()` rebuilds detail rows, and `loadPolymerOptions()` renders one percentage input per polymer into `#mp-polymer-dynamic-container` / `#fragment-polymer-dynamic-container` in `SortOrder` (field names `mp_polymer_<code>` / `fragment_polymer_<code>` with the normalised code; each label's hover text shows the polymer's alternate codes, classification note and common sources; the OTHER row gets a "Describe the other polymer(s)" box `<prefix>other_specify`, shown only while Other has a value). `mapReferenceOptions()` applies the per-list rules (Detailed colours only, shape/texture flags, retained legacy value kept as a disabled option). Detail rows (`partials/detail_percent_rows.ejs`) are `select + percentage + remove`, with duplicate options disabled across sibling rows and a live `Total: N%` badge.
+**Reference lists**: `initializeReferenceData()` fetches `/api/references` and `/api/data-sources?scope=mine` once, then `populateReferenceDrivenControls()` fills unit/soil-texture/method selects and the data-source type select, `populatePublicationControls()` fills the "Select Existing Data Source" list, `restoreDetailRowsFromFormData()` rebuilds detail rows, and `loadPolymerOptions()` renders one percentage input per polymer into `#mp-polymer-dynamic-container` / `#fragment-polymer-dynamic-container` in `SortOrder` (field names `mp_polymer_<code>` / `fragment_polymer_<code>` with the normalised code; each label's hover text shows the polymer's alternate codes, classification note and common sources; the OTHER row gets a "Describe the other polymer(s)" box `<prefix>other_specify`, shown only while Other has a value). `mapReferenceOptions()` applies the per-list rules (Detailed colours only, shape/texture flags, retained legacy value kept as a disabled option). Detail rows (`partials/detail_percent_rows.ejs`) are `select + percentage + remove`, with duplicate options disabled across sibling rows and a live `Total: N%` badge. `populateReferenceDrivenControls()` finds its controls with document-wide queries, which do not reach inside the hidden `<template>` elements. The lists therefore have to be applied again whenever a page with reference-backed controls is cloned: page 2 does it in `updatePage2Content()`, page 4 in the page-4 branch of `loadAndAppendNextPage()` (added in 1.5.0; before that, the soil-texture dropdowns of page 4 stayed empty until page 5 loaded), page 5 in `updatePage5Content()`. A reference-backed control added to another page needs the same call. A soil texture class that a sample holds but the list no longer has (§12) is added to its dropdown as an extra option marked "(no longer in the list)", so that Edit My Data shows it and saving page 4 again does not blank it.
 
 **Data Source section (page 2, `formpage2.ejs` + `form-handler.js` + `publication-form-utils.js`)**. Every new sample must name its data source.
 
@@ -741,14 +750,14 @@ CSS: `mp_style.css` (3,553 lines, main; the unused `.legend-marker.red/.blue/…
 Node's built-in runner, no database required (fake connections / pure helpers; the route tests swap `config/database` for a recording pool through `require.cache`):
 
 ```bash
-npm test                      # all 24 files, 193 tests (~3 s)
+npm test                      # all 26 files, 219 tests (~3 s)
 npm run test:partial-dates    # or test:percentages, test:data-summary, test:publication, test:account-recovery, test:signup
 node --test test/data-source-ownership.test.js
 ```
 
 The `test` script in `package.json` lists every file explicitly, so **add a new test file to that list** or `npm test` will not run it.
 
-No test needs a database, but five files (`data-source-redesign`, `data-source-ownership`, `fragment-count-and-numeric-range`, `other-polymer-description`, `publication-ui`) `require('../routes/api')` without stubbing `config/database`, and that module builds a mysql2 pool from `.env`. The tests send it no query, but this is one more reason to keep `.env` local (§3.1).
+No test needs a database, but six files (`data-source-redesign`, `data-source-ownership`, `fragment-count-and-numeric-range`, `other-polymer-description`, `publication-ui`, `soil-texture-method`) `require('../routes/api')` without stubbing `config/database`, and that module builds a mysql2 pool from `.env`. The tests send it no query, but this is one more reason to keep `.env` local (§3.1).
 
 | File | Covers |
 |---|---|
@@ -766,6 +775,8 @@ No test needs a database, but five files (`data-source-redesign`, `data-source-o
 | `migration-runner.test.js` | runner path rules |
 | `defer-location-save.server.test.js`, `defer-location-save.client.test.js` | a new page-1 location is only checked on Continue, then inserted in the sample's transaction and rolled back with it; going back keeps entered values |
 | `date-accessed-relaxed-migration.test.js` | `20261117_relax_date_accessed_for_unpublished.sql`: `chk_date_accessed` re-created under the same name with the types 5–8 relaxation, a portable guarded DROP after the self-check, nothing else touched, and the CHECK agreeing with the application rule for every type |
+| `soil-texture-dropdowns.client.test.js` | page 4 asks for the reference lists once it is in the document (the real `loadAndAppendNextPage()` run against stand-in elements); the two dropdowns get every soil texture class and only the soil-texture methods; a later fill keeps the user's choice; a stored class that is no longer in the list stays selectable; both soil sections carry the hooks the fill looks for |
+| `soil-texture-method.test.js` | the class is stored as its label and goes back to the edit form as its ID; the method ID is checked against the soil-texture methods (400 otherwise) and ignored for media without soil texture; the edit payload from `buildSampleFormData()` against a stand-in connection, with and without the new column; both save paths write `Method_SoilTexture_Num`; the shape of `20261219_add_soil_texture_method.sql` and the matching lines of `database_init.sql` |
 
 Manual/UI verification patterns that have worked:
 - run the real app against a local restored dump with explicit `DB_*` variables (§3.4, `sweetlab-localdb` profile) and log in through the browser;
@@ -847,17 +858,17 @@ Rules of thumb:
 | 2026-08-18 | `20260817_add_reference_sort_order.sql` with `routes/api.js`; purge of samples entered before 2026-08-01 | done |
 | 2026-11-07 | Data sources and polymer list v2 (`3be7054`, PR #3): backup, T1, purge of all samples, T3, then 13 files copied and 29 deleted | done |
 | 2026-11-07 | New location saved only with the sample (`13a4928`, PR #4) | done |
-| – | Access date optional for unpublished sources: `20261117_relax_date_accessed_for_unpublished.sql`, then `routes/api.js`, `public/js/publication-form-utils.js`, `public/js/form-handler.js`, `views/data_forms/formpage2.ejs` | **pending** (2026-12-15) |
+| 2026-12-20 | Access date optional for unpublished sources, and the soil texture fields of page 4 (dropdowns filled on load, method stored, edit form shows the stored values) (`1062e3a`, PR #6): backup, `20261117_relax_date_accessed_for_unpublished.sql`, `20261219_add_soil_texture_method.sql`, then 5 files copied (`routes/api.js`, `public/js/publication-form-utils.js`, `public/js/form-handler.js`, `views/data_forms/formpage2.ejs`, `package.json`) | done |
 
 **Do not repeat the 2026-11-07 release.** Its purge step deletes every sample, and production has new samples since then. Never run `20260817_add_reference_sort_order.sql` again either; it fails after T1.
 
-The steps for the pending release are in [HANDOVER.md](HANDOVER.md), Part C. The migration goes first.
+Nothing is pending. The two changes of the 2026-12-20 release share `routes/api.js` and `public/js/form-handler.js`, so they went live together, both migrations first. Its steps are kept in [HANDOVER.md](HANDOVER.md), Part C, as the pattern for the next release.
 
 What the 2026-11-07 release taught:
 - A migration that renames tables breaks the old code until the new code is in place. Plan one maintenance window for both and tell users beforehand.
 - Hash every runtime file in the container against the repository before copying anything (§9.2), so that an unknown change on the server is noticed instead of overwritten.
 - `docker exec` runs as a user without write access to some files. Deleting files in the container needs `docker exec -u root`.
-- Code and database must be rolled back together when the old code cannot read the new schema. Rollback copies from November were left on the server: the images `mp:v9-backup-20261106` and `mp:v10-backup-20261107`, and the folders `~/deploy-backup-20261106` and `~/deploy-backup-20261107-dls`.
+- Code and database must be rolled back together when the old code cannot read the new schema. Rollback copies from November were left on the server: the images `mp:v9-backup-20261106` and `mp:v10-backup-20261107`, and the folders `~/deploy-backup-20261106` and `~/deploy-backup-20261107-dls`. The release of 2026-12-20 left the image `mp:v11-backup-20261220` and the folder `~/deploy-backup-20261220`.
 
 ---
 
@@ -929,6 +940,7 @@ Verified against the 2026-11-06 working tree of `comments-20261103`; items fixed
 - `SamplingEvent.PublicationID_Num` kept its pre-redesign name although it now points at `DataSourceReference.data_source_id`; `/api/references` still returns the `pubSources` alias and the API still accepts the `publication_*` field names. Renaming / dropping these compatibility layers is a possible follow-up.
 - A data source with a publication year before 1900 (none exist) cannot be reused, and a sample that cites one cannot be saved on edit. The reused source's year field is autofilled and locked (read-only), but page 2's number check still tests it against `min="1900"`, so Continue is blocked and the user cannot correct the value. Fix it if such sources ever appear.
 - `/api/upload-file-data` accepts files but never parses them; `/api/download-template` always returns CSV headers.
+- `SampleDetails.SoilTexture` holds a copy of the class label, not an ID, so renaming a class in `SoilTexture_Ref` does not follow into saved samples. The edit form shows such a value as an extra option marked "(no longer in the list)" and keeps it, but nothing links it to the renamed class. The soil-texture method is stored as an ID; if its `Methods_Ref` row stops counting as a soil-texture method (`MethodType` or `AppliesTo_SoilType` changed), the edit form cannot show it and Update is refused with 400 until the method is chosen again or cleared on page 4.
 - Legacy flat percentage columns on `MicroplasticsInSample`/`FragmentsInSample` and `SampleDetails.PackagingSampleAmount/Unit_Num` are still written; `SamplingEvent.WeatherPrecedent24` duplicates `Weather_Precedent24`.
 - `SamplingEvent` and `SampleDetails` have no PRIMARY KEY (UNIQUE only); `RamanDetails` has no key at all; `MicroplasticsPolymerDetails`/`FragmentsPolymerDetails` are the only detail tables whose parent FK does not cascade.
 - Retiring a reference option that real data uses needs a soft-delete (`IsActive`) plus "keep visible on samples that already use it" handling in the polymer list; not implemented (the colour drop-down already keeps a retained legacy value as a disabled option, which is the pattern to copy). Until then, a retired polymer that is still referenced when T3 runs stays selectable at `SortOrder` 1010–1050 (§6.2).
@@ -941,6 +953,7 @@ The 42 dead tracked files listed in 1.1.0 (unused views, form-page backups, dead
 - Step 5's progress label ("Particle Details") and heading ("Sample Details") disagree; the weather block lives on page 2 although a comment says otherwise.
 - `img/unnamed.png` is tracked but referenced nowhere (views, public, routes, `app.js`) and is not served (it is outside `public/`).
 - `docs/DEVELOPER_MANUAL.md` (Chinese) still has the content of version 1.0.0 and carries a warning at the top.
+- `public/js/form-handler.js` has two sets of functions with the same names (`loadAndAppendNextPage`, `updateExistingPageContent`, `updatePage3Content`, `updatePage4Content`, `updateFormPage5Sections`): one at the top level and one inside the `DOMContentLoaded` handler. The Continue buttons, edit mode and the restart flows use the nested set. The top-level `loadAndAppendNextPage` and `updateExistingPageContent` only ever run for page 2 (through `proceedToNextPage()`), and the top-level `updatePage3Content` and `updatePage4Content` never run. A change made in the wrong copy has no effect.
 
 ---
 
@@ -952,7 +965,7 @@ npm ci
 npm run init-db                      # tables + reference lists in an empty local database
 npm run dev                          # nodemon, PORT=3001
 npm start
-npm test                             # 24 test files, 193 tests
+npm test                             # 26 test files, 219 tests
 node scripts/check-database.js       # lists the tables, accounts and number of samples
 npm run test:account-recovery        # or test:partial-dates / test:percentages / test:data-summary / test:publication / test:signup
 
@@ -996,7 +1009,9 @@ git checkout -b <topic>-YYYYMMDD && git add <files> && git commit && git push -u
 | 1.1.0 | 2026-08-18 | Full rewrite against commit `2092d2a` and the 2026-08-18 schema: current routes/APIs, real schema (dropped tables removed, legacy-but-live columns marked), migrations list with deploy order, real frontend structure, testing, actual production topology and deploy runbook, data operations, known issues |
 | 1.2.0 | 2026-11-06 | Updated for branch `comments-20261103` (PI comments of 2026-11-03), verified against its 2026-11-06 working tree: data-source redesign (`DataSourceTypeReference` with eight Published/Unpublished types, `DataSourceReference` with the PI's ten fields plus `EnteredBy`, CHECK constraints, mandatory data source for new samples, per-user lists and save-time ownership check, shared browser/server validator, new Data Source form section); the PI's 25-row polymer list; migrations T1/T3 with collation fix, self-check, MariaDB rehearsal and the release order backup → T1 → purge → T3 → code (§9.6, not yet deployed); home-map media-type colours, legend, concentration popups and HTML escaping; sidebar Interactive Map entry; `DB_PORT` in the app pool and backup script; removed test endpoints and 42 dead files; local MySQL 9.4 / MariaDB 10.6 test recipe; 21 test files / 122 tests; known issues refreshed |
 | 1.3.0 | 2026-11-17 | Rule change for branch `date-accessed-optional-unpublished` (based on `main` at `cd47d6a`): `date_accessed` optional for types 5–8, still required for 4 and blank for 1–3 — column table and `chk_date_accessed` (§5.3), new migration `20261117_relax_date_accessed_for_unpublished.sql` (§6.2, migration first, not yet applied to production), form field table and shared-validator helpers `allowsDateAccessed` / `getDataSourceRowState` (§7.2), tests (§8), sync rules (§11). Only the data-source sections were re-verified, against that branch's 2026-11-17 working tree; other sections are unchanged from 1.2.0 |
-| **1.4.0** | **2026-12-15** | Handover to a new maintainer: new [HANDOVER.md](HANDOVER.md); `database_init.sql` regenerated as the complete current schema and `init-db` made safe (§6.3); `.env` local by default, production settings in `.env.production` (§3.1); release state corrected, the 2026-11-07 release recorded as done and its purge steps removed (§9.6); deferred location save documented (§4.4, §7.2, §7.3); 24 test files / 193 tests; fixed items removed from §12 |
+| 1.4.0 | 2026-12-15 | Handover to a new maintainer: new [HANDOVER.md](HANDOVER.md); `database_init.sql` regenerated as the complete current schema and `init-db` made safe (§6.3); `.env` local by default, production settings in `.env.production` (§3.1); release state corrected, the 2026-11-07 release recorded as done and its purge steps removed (§9.6); deferred location save documented (§4.4, §7.2, §7.3); 24 test files / 193 tests; fixed items removed from §12 |
+| 1.5.0 | 2026-12-19 | Soil-texture fields of form page 4, for branch `soil-texture-dropdowns-20261219` (based on `main` at `f1953ae`): the two dropdowns are filled when the page loads (§7.2); the method is stored in the new `SampleDetails.Method_SoilTexture_Num` through migration `20261219_add_soil_texture_method.sql` (§5.3, §6.2, either deploy order, not yet applied to production); the edit form gets the class as its ID and shows the stored class and method (§4.4); two new test files, 26 test files / 219 tests (§8); two items added to §12. Only these parts were re-verified |
+| **1.5.1** | **2026-12-20** | Release of 2026-12-20 recorded: the access-date change of 1.3.0 and the soil-texture change of 1.5.0 are live, every migration is applied, nothing is pending (§5, §6.2, §9.6; HANDOVER Part C) |
 
 ### Document conventions
 

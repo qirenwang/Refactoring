@@ -603,6 +603,19 @@ function populateReferenceDrivenControls() {
             code: item.SoilTexture_Code,
             label: item.SoilTexture_Code
         }));
+        // A saved sample can hold a class that is no longer in the list (the
+        // database keeps a copy of the label, so renaming a class does not
+        // reach saved samples). Keep that value selectable: otherwise the
+        // dropdown comes up empty in Edit My Data, and saving this page again
+        // would blank the stored class.
+        const storedValue = String(select.value || formData[select.name] || '');
+        if (storedValue && !options.some(option => String(option.id) === storedValue)) {
+            options.push({
+                id: storedValue,
+                code: storedValue,
+                label: `${storedValue} (no longer in the list)`
+            });
+        }
         populateSelectOptions(select, options, '-- Select Soil Texture --');
     });
 
@@ -5178,9 +5191,16 @@ document.addEventListener('DOMContentLoaded', function() {
                     updatePage2Content();
                 }
 
-                // If loading page 5, update the particle details sections
                 if (pageNumber === 4) {
+                    // Sync the count-dependent particle sections (page 5).
                     updateFormPage5Sections();
+
+                    // The soil texture dropdowns on this page are filled from
+                    // the reference lists, which can only be applied to pages
+                    // already in the document. Page 4 is cloned after the
+                    // start-up fill, so fill it now; otherwise the dropdowns
+                    // stay empty until page 5 loads.
+                    initializeReferenceData();
                 }
             }
         } catch (error) {
