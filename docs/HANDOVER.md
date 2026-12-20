@@ -193,13 +193,11 @@ Once you have access, change the passwords the previous maintainer knew: cPanel,
 
 Manual §9 describes the server, the deploy commands and the firewall. Read it before your first release.
 
-### State on 2026-12-19
+### State on 2026-12-20
 
-- The live site runs commit `cd47d6a`, released on 2026-11-07.
-- Its database has every migration up to `20261105_polymer_table_v2.sql`.
-- The repository is two changes ahead of the live site. Neither is **released yet**:
-  1. The access date of a data source is optional for unpublished sources (types 5 to 8).
-  2. The soil texture fields in step 4 of the entry form work: both dropdowns list their options when the step opens, the Soil Texture Method is stored, and Edit My Data shows the stored class and method.
+- The live site runs the code of commit `1062e3a` (pull request #6), released on 2026-12-20.
+- Its database has every migration in `db/`, up to `20261219_add_soil_texture_method.sql`.
+- Nothing is waiting to be released.
 
 ### Production settings
 
@@ -211,9 +209,14 @@ node --env-file=.env.production scripts/backup-database.js
 
 Never start the application with it. A local copy connected to the production database takes password-reset jobs of real users, who then get a link to `localhost` or no mail at all.
 
-### Pending release: access date and soil texture
+### The last release (2026-12-20), as the pattern for the next one
 
-The two changes are released together, because both change `routes/api.js` and `public/js/form-handler.js`.
+Two changes went live together on 2026-12-20, because both change `routes/api.js` and `public/js/form-handler.js`:
+
+- the access date of a data source became optional for unpublished sources (types 5 to 8);
+- the soil texture fields in step 4 of the entry form were repaired: both dropdowns list their options when the step opens, the Soil Texture Method is stored, and Edit My Data shows the stored class and method.
+
+These were the steps. A release that changes the database follows the same order.
 
 The database comes first. The new code on the old database fails to save a type 5 to 8 source that has an access date, and it cannot store the Soil Texture Method. The old code works on the new database.
 
@@ -263,7 +266,7 @@ The database comes first. The new code on the old database fails to save a type 
 
    Expected: one row. If there is none, run the second migration again.
 
-4. Copy these four files to the server and into the container, as in manual §9.2: `routes/api.js`, `public/js/publication-form-utils.js`, `public/js/form-handler.js`, `views/data_forms/formpage2.ejs`.
+4. Copy the changed files to the server and into the container, as in manual §9.2. In this release: `routes/api.js`, `public/js/publication-form-utils.js`, `public/js/form-handler.js` and `views/data_forms/formpage2.ejs`, plus `package.json` (only its test list had changed; it was copied so that the container stays identical to the repository).
 5. Check `https://entry.sweet-lab.org/api/health`. Then reload the entry form without the browser cache and check both changes. Nothing has to be saved for this.
    - Step 2: choose the source type "Research or Laboratory Data" and check that "Date Accessed" is shown without the (*) mark.
    - Step 3: choose "In Terrestrial Soil". Step 4: answer Yes, and check that "Soil Texture Classification" and "Soil Texture Method" list their options before you click Continue.
@@ -274,8 +277,8 @@ The database comes first. The new code on the old database fails to save a type 
    SELECT SampleUniqueID, SoilTexture, Method_SoilTexture_Num FROM SampleDetails ORDER BY SampleUniqueID DESC LIMIT 5;
    ```
 
-6. To undo, put the previous four files back (`git show cd47d6a:<path>`). The database changes can stay.
-7. Record the release in manual §9.6 (both rows) and update this page.
+6. To undo, put the previous files back. For this release they are the versions of commit `cd47d6a` (`git show cd47d6a:<path>`), and the copies taken from the container are on the server in `~/deploy-backup-20261220`. The database changes can stay.
+7. Record the release in manual §9.6 and update this page.
 
 ### Before the first release
 
@@ -287,7 +290,7 @@ The database comes first. The new code on the old database fails to save a type 
 
 ## Part D. Unfinished work
 
-1. **Pending release** (Part C).
+1. **Releases.** Nothing is pending (Part C).
 2. **Bulk upload.** The File Upload page accepts a file and reports success, but nothing is read or saved (`POST /api/upload-file-data`). The template from July 2026 is older than the current form. Before anyone fills it in, these points need a decision:
    - the data source is optional in the template and uses the six old categories; the application requires one of eight types and more fields;
    - the template has the 20 old polymer codes; the application has 25, and `PETE` became `PET`;
