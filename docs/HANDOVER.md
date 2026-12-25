@@ -132,7 +132,7 @@ This creates the current structure and fills the reference lists. Do not run the
 npm test
 ```
 
-Expected: 219 tests, 219 pass, 0 fail.
+Expected: 271 tests, 271 pass, 0 fail.
 
 ### A7. Start the application
 
@@ -198,6 +198,7 @@ Manual §9 describes the server, the deploy commands and the firewall. Read it b
 - The live site runs the code of commit `1062e3a` (pull request #6), released on 2026-12-20.
 - Its database has every migration in `db/`, up to `20261219_add_soil_texture_method.sql`.
 - Nothing is waiting to be released.
+- `scripts/export-database.js` was added to `main` after that release. It runs on your own computer and the application never loads it, so it was not copied to the server. The container has no such file, and its `package.json` lacks the one test file the script added to the `test` line.
 
 ### Production settings
 
@@ -285,6 +286,10 @@ The database comes first. The new code on the old database fails to save a type 
 - Compare the environment of the container with manual §9.5, including `NODE_ENV`. Report differences to the person. Do not fix them in the same step as a release.
 - Open one SSH connection at a time. The firewall blocks an address that opens more than five within five minutes.
 - Do not run older files from `db/` or `scripts/purge-data-entered-before.js` on production. The purge script deletes samples.
+
+### Giving someone the data to read
+
+`node --env-file=.env.production scripts/export-database.js` writes the sample data to an Excel workbook in `exports/`. It only reads, it leaves the account tables out, and it replaces user IDs with codes (manual §10.4). Send the file directly to the person who asked. Never commit it: the repository is public.
 
 ---
 

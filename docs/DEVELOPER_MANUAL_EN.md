@@ -2,11 +2,11 @@
 
 | | |
 |---|---|
-| **Document version** | 1.5.1 |
-| **Date** | 2026-12-20 |
-| **Supersedes** | 1.5.0 (2026-12-19) |
+| **Document version** | 1.6.0 |
+| **Date** | 2026-12-25 |
+| **Supersedes** | 1.5.1 (2026-12-20) |
 | **Application** | `mp-data-entry-nodejs` 1.0.0 (package.json), repository `qirenwang/Refactoring`, branch `main` |
-| **Verified against** | 1.5.1: the release state only (§5 introduction, §6.2, §9.6), after the release of 2026-12-20. 1.5.0: the soil-texture fields only (§4.4, §5.3, §6.2, §6.3, §7.2, §8, §9.6, §12), against the working tree of branch `soil-texture-dropdowns-20261219` (based on `main` at `f1953ae`) on 2026-12-19; the migration was rehearsed on local MariaDB 10.6 and MySQL 9.4 and the save, edit and update round trip was run against a local MariaDB 10.6 database. 1.4.0: set-up, bootstrap schema, test counts and release state (§3, §5 introduction, §6.1–6.3, §8, §9.6, §12) on 2026-12-15. 1.3.0: the data-source sections only, against the working tree of branch `date-accessed-optional-unpublished` (based on `main` at `cd47d6a`) on 2026-11-17. Everything else as in 1.2.0: the `comments-20261103` working tree on 2026-11-06 (commit `8c5f194` plus the uncommitted 2026-11-06 batch fixes), the production schema dump `sweetl23_partner_demo_20260818_105317.sql`, and the two 2026-11-05 migrations rehearsed on local MySQL 9.4 and MariaDB 10.6 |
+| **Verified against** | 1.6.0: the data export only (§2.2, §8, §9.6, §10.4, §13). On 2026-12-20 the workbook, the CSV files and the SQL file written by `scripts/export-database.js` were compared value by value with a local MariaDB 10.6 database that had the production structure, and an empty local MySQL 9.4 database was exported; the script is unchanged since, and the test counts are those of branch `export-database-20261220` on `main` at `b266af2`, taken on 2026-12-25. 1.5.1: the release state only (§5 introduction, §6.2, §9.6), after the release of 2026-12-20. 1.5.0: the soil-texture fields only (§4.4, §5.3, §6.2, §6.3, §7.2, §8, §9.6, §12), against the working tree of branch `soil-texture-dropdowns-20261219` (based on `main` at `f1953ae`) on 2026-12-19; the migration was rehearsed on local MariaDB 10.6 and MySQL 9.4 and the save, edit and update round trip was run against a local MariaDB 10.6 database. 1.4.0: set-up, bootstrap schema, test counts and release state (§3, §5 introduction, §6.1–6.3, §8, §9.6, §12) on 2026-12-15. 1.3.0: the data-source sections only, against the working tree of branch `date-accessed-optional-unpublished` (based on `main` at `cd47d6a`) on 2026-11-17. Everything else as in 1.2.0: the `comments-20261103` working tree on 2026-11-06 (commit `8c5f194` plus the uncommitted 2026-11-06 batch fixes), the production schema dump `sweetl23_partner_demo_20260818_105317.sql`, and the two 2026-11-05 migrations rehearsed on local MySQL 9.4 and MariaDB 10.6 |
 
 Version 1.1.0 was rewritten from a full audit of the code base and the live database schema. Version 1.2.0 brings it up to date with branch `comments-20261103`: the data-source redesign (eight source types, `DataSourceReference`), the PI's 25-row polymer list, the home-map colours and popups, the sidebar map entry, `DB_PORT` support, the new tests and the removal of the dead files that 1.1.0 listed. Both 2026-11-05 migrations and the matching code went live on 2026-11-07 (§9.6). Legacy artefacts still present in the repository are listed in §12 so nobody has to rediscover them.
 
@@ -15,6 +15,8 @@ Version 1.3.0 (2026-11-17) changes one rule: `date_accessed` is now optional for
 Version 1.4.0 (2026-12-15) prepares the project for a new maintainer, who starts with [HANDOVER.md](HANDOVER.md). `database_init.sql` is now the complete current schema, so `npm run init-db` builds a working database from nothing (§6.3). `.env` describes the developer's own computer, and production settings live in a separate `.env.production` (§3.1). The release of 2026-11-07 is recorded as done (§9.6).
 
 Version 1.5.0 (2026-12-19) repairs the two soil-texture fields of form page 4, Soil Texture Classification and Soil Texture Method. Their dropdowns are now filled as soon as page 4 is shown; a tester had found them empty until the next page was loaded. The method is now stored, in the new column `SampleDetails.Method_SoilTexture_Num` (migration `db/20261219_add_soil_texture_method.sql`); before, the server dropped it at every save. The edit form now shows the stored class and method (§4.4, §5.3, §6.2, §7.2). Only these parts were re-verified for 1.5.0. It was released on 2026-12-20, together with the change of 1.3.0 (§9.6); version 1.5.1 records that release.
+
+Version 1.6.0 (2026-12-25) adds `scripts/export-database.js`. It writes the sample data and the reference lists to an Excel workbook, or to CSV files or `INSERT` statements, for readers who do not use SQL. It only reads the database, never reads the account tables and replaces user IDs with codes (§10.4). The application is unchanged, so there is nothing to release (§9.6). Only these parts were re-verified for 1.6.0.
 
 ---
 
@@ -117,15 +119,16 @@ Refactoring/
 │   ├── account-recovery.js         # token hashing, AES-GCM payloads, password policy, base URL
 │   ├── percentage.js               # decimal-safe percentage helpers (tolerance 0.1)
 │   └── sampling-date.js            # year/month/day partial-date normalisation
-├── scripts/                        # CLI tools (§10, §13): init, check, backup, migrate, purge
+├── scripts/                        # CLI tools (§10, §13): init, check, backup, migrate, purge, export
 ├── db/
 │   ├── 2026MMDD_*.sql              # 19 idempotent migrations (§6)
 │   ├── sweetl23_partner_demo_202601181155.sql  # Jan-2026 seed dump (pre-refactor baseline)
 │   └── backups/                    # scripts/backup-database.js output – git-ignored
+├── exports/                        # scripts/export-database.js output (§10.4) – git-ignored
 ├── views/                          # EJS pages (standalone HTML each), partials/, data_forms/ (formpage2–5)  (§7)
 ├── public/
 │   └── css/  js/  assets/          # static files served by express.static (§7)
-├── test/                           # 26 node --test files (§8)
+├── test/                           # 27 node --test files (§8)
 ├── Testing/                        # manual QA artefacts: bug report, Excel verification toolkit (python; pre-2026-11 table names, §12)
 ├── docs/                           # HANDOVER.md, this manual (ZH version outdated), quick starts, env template
 ├── img/                            # unnamed.png only – referenced nowhere, not served (§12)
@@ -198,7 +201,7 @@ npm ci
 npm run init-db    # create the tables in an empty local database (§6.3)
 npm run dev        # nodemon app.js on PORT (default 3001)
 npm start          # node app.js
-npm test           # 26 test files (219 tests), no database needed
+npm test           # 27 test files (271 tests), no database needed
 ```
 
 The full set-up, with the expected result of each step, is in [HANDOVER.md](HANDOVER.md), Part A.
@@ -750,7 +753,7 @@ CSS: `mp_style.css` (3,553 lines, main; the unused `.legend-marker.red/.blue/…
 Node's built-in runner, no database required (fake connections / pure helpers; the route tests swap `config/database` for a recording pool through `require.cache`):
 
 ```bash
-npm test                      # all 26 files, 219 tests (~3 s)
+npm test                      # all 27 files, 271 tests (~3 s)
 npm run test:partial-dates    # or test:percentages, test:data-summary, test:publication, test:account-recovery, test:signup
 node --test test/data-source-ownership.test.js
 ```
@@ -773,6 +776,7 @@ No test needs a database, but six files (`data-source-redesign`, `data-source-ow
 | `reference-sort-order.test.js` | API orders every reference table by `SortOrder`; `/api/references` does not read the data-source list; migration covers each table; Purposes/Other/Unknown order |
 | `map-home-colors.test.js`, `map-home-concentration.test.js` | fixed media-type palette, case-insensitive matching, legend content/order, no placeholder legend in `home.ejs`; concentration maths, unit fallbacks, number formatting |
 | `migration-runner.test.js` | runner path rules |
+| `export-database.test.js` | `scripts/export-database.js` (§10.4): every statement sent is read-only (fake connection), account tables never read, a table on no list is reported and left out, contributor codes and the `--include-names` switch, cell types, sheet names, CSV quoting and the formula guard, `INSERT`-only SQL, and the written `.xlsx` unpacked again (zip structure, CRC-32, well-formed XML, cell values) |
 | `defer-location-save.server.test.js`, `defer-location-save.client.test.js` | a new page-1 location is only checked on Continue, then inserted in the sample's transaction and rolled back with it; going back keeps entered values |
 | `date-accessed-relaxed-migration.test.js` | `20261117_relax_date_accessed_for_unpublished.sql`: `chk_date_accessed` re-created under the same name with the types 5–8 relaxation, a portable guarded DROP after the self-check, nothing else touched, and the CHECK agreeing with the application rule for every type |
 | `soil-texture-dropdowns.client.test.js` | page 4 asks for the reference lists once it is in the document (the real `loadAndAppendNextPage()` run against stand-in elements); the two dropdowns get every soil texture class and only the soil-texture methods; a later fill keeps the user's choice; a stored class that is no longer in the list stays selectable; both soil sections carry the hooks the fill looks for |
@@ -864,6 +868,8 @@ Rules of thumb:
 
 Nothing is pending. The two changes of the 2026-12-20 release share `routes/api.js` and `public/js/form-handler.js`, so they went live together, both migrations first. Its steps are kept in [HANDOVER.md](HANDOVER.md), Part C, as the pattern for the next release.
 
+`scripts/export-database.js` (§10.4) was added to `main` after that release and was not copied to the server: it runs on the maintainer's computer and the application never loads it. A hash comparison of the container with the repository (§9.2) therefore shows two known differences: that script is missing in the container, and `package.json` there lacks the one test file the script added to its `test` line.
+
 What the 2026-11-07 release taught:
 - A migration that renames tables breaks the old code until the new code is in place. Plan one maintenance window for both and tell users beforehand.
 - Hash every runtime file in the container against the repository before copying anything (§9.2), so that an unknown change on the server is noticed instead of overwritten.
@@ -894,6 +900,37 @@ node scripts/purge-data-entered-before.js --before=2026-08-01 --include-location
 ### 10.3 Editing reference lists
 
 See §5.4. The cheapest moment to add/remove/rename options is while nothing references them (e.g. right after a purge — the 2026-11-07 release dropped five polymers this way); afterwards, deletions are blocked by FKs and need a soft-delete design. `DataSourceTypeReference` is the exception: its eight IDs are wired into code and CHECK constraints, so only labels, descriptions and `SortOrder` are data edits.
+
+### 10.4 Exporting the data to Excel
+
+`node scripts/export-database.js` writes the sample data and the reference lists to `exports/<DB_NAME>_export_YYYYMMDD_HHMMSS.xlsx`, for people who want to read the data without SQL (the project lead, for instance). It is not a backup (§10.1): account tables are left out. It reads the database in `.env`; for production use `node --env-file=.env.production scripts/export-database.js`. It prints the database and the host before it connects. It adds no dependency: the script writes the workbook itself.
+
+| Option | Effect |
+|---|---|
+| `--format=xlsx` (default) | one workbook |
+| `--format=csv` | a folder with one CSV file per sheet (UTF-8 with BOM, RFC 4180) and a `README.txt`; text that starts with `=`, `+`, `-` or `@` gets an apostrophe in front, so that Excel does not run it as a formula |
+| `--format=sql` | one file of `INSERT` statements (no `DROP`, no `CREATE`), reference lists first |
+| `--format=all` | the three of them |
+| `--out=<directory>` | where to write; default `exports/` in the project |
+| `--include-names` | also export `SamplingEvent.SamplerNames` (see below) |
+
+Sheets of the workbook, in this order:
+
+- `README` — export time, database, rows per sheet, what was left out or masked.
+- `Samples` — one row per sample. The IDs come first (`SampleUniqueID`, `SamplingEventUniqueID`, `Loc_UniqueID`, `data_source_id`, `Micro_UniqueID`, `Fragment_UniqueID`), then location, date, media, amounts and units, counts, methods and data source, with every reference ID written out as text. The joins are those of `buildSampleFormData()` in `routes/api.js`.
+- `Polymers`, `Colors`, `Shapes`, `Textures`, `Sizes`, `Opacity`, `Purposes` — one row per sample and category with its percentage and estimation method; the column `Fraction` tells microplastics from fragments.
+- one sheet per exported table, with the stored columns and values.
+
+Decimals are number cells, dates are text, `NULL` is an empty cell, header rows are bold and frozen.
+
+What is exported is decided by the lists at the top of the script:
+
+- **Exported**: the sample tables (`Location`, `DataSourceReference`, `SamplingEvent`, `SampleDetails`, the two `*InSample` tables, every `Microplastics…Details` and `Fragments…Details` table, `FragmentsPurposes`, `RamanDetails`) and the reference lists (every `*_Ref` table and `DataSourceTypeReference`). Columns are read from `information_schema`, so a new column needs no code change; on `Samples` it is added at the end as `Table.Column`.
+- **Never exported**: `users`, `password_reset_tokens`, `account_recovery_cooldowns`, `account_recovery_outbox`, `contact_submissions`. They are not even read.
+- **A table on neither list** is not exported; the script prints a warning and names the table in `README`. When you add a table, add it to one of the lists.
+- **Masked**: `SamplingEvent.UserSamplingID`, `Location.UserCreated`, `DataSourceReference.EnteredBy`, and any other column with a foreign key to `users`, hold a contributor code (`C01`, `C02`, …, numbered by first appearance) in place of the user ID. A code is valid within one export only. `SamplingEvent.SamplerNames` stores the free text of the form field "Sample Description", which may name people; it is left out unless `--include-names` is given.
+
+The script cannot change data: it runs one `READ ONLY` transaction on a consistent snapshot and sends `SELECT` statements only, so a database account with nothing but `SELECT` is enough. Exit codes: 0 done, 1 failed, 2 wrong usage. Files are written with mode 0600 and `exports/` is ignored by git and docker. The repository is public: never commit an export, and give the file to its reader directly.
 
 ---
 
@@ -965,7 +1002,7 @@ npm ci
 npm run init-db                      # tables + reference lists in an empty local database
 npm run dev                          # nodemon, PORT=3001
 npm start
-npm test                             # 26 test files, 219 tests
+npm test                             # 27 test files, 271 tests
 node scripts/check-database.js       # lists the tables, accounts and number of samples
 npm run test:account-recovery        # or test:partial-dates / test:percentages / test:data-summary / test:publication / test:signup
 
@@ -975,6 +1012,7 @@ DB_HOST=127.0.0.1 DB_PORT=33307 DB_USER=<local user> DB_PASS=<throwaway> DB_NAME
 
 # production database (needs the Remote MySQL whitelist and .env.production, §3.1)
 node --env-file=.env.production scripts/backup-database.js
+node --env-file=.env.production scripts/export-database.js           # Excel workbook in exports/ for reading the data; read-only (§10.4)
 node --env-file=.env.production scripts/update-database.js db/<migration>.sql
 node --env-file=.env.production scripts/purge-data-entered-before.js --before=YYYY-MM-DD [--include-locations --include-publications] [--execute --backup=db/backups/<dump>.sql]   # deletes samples
 
@@ -1011,7 +1049,8 @@ git checkout -b <topic>-YYYYMMDD && git add <files> && git commit && git push -u
 | 1.3.0 | 2026-11-17 | Rule change for branch `date-accessed-optional-unpublished` (based on `main` at `cd47d6a`): `date_accessed` optional for types 5–8, still required for 4 and blank for 1–3 — column table and `chk_date_accessed` (§5.3), new migration `20261117_relax_date_accessed_for_unpublished.sql` (§6.2, migration first, not yet applied to production), form field table and shared-validator helpers `allowsDateAccessed` / `getDataSourceRowState` (§7.2), tests (§8), sync rules (§11). Only the data-source sections were re-verified, against that branch's 2026-11-17 working tree; other sections are unchanged from 1.2.0 |
 | 1.4.0 | 2026-12-15 | Handover to a new maintainer: new [HANDOVER.md](HANDOVER.md); `database_init.sql` regenerated as the complete current schema and `init-db` made safe (§6.3); `.env` local by default, production settings in `.env.production` (§3.1); release state corrected, the 2026-11-07 release recorded as done and its purge steps removed (§9.6); deferred location save documented (§4.4, §7.2, §7.3); 24 test files / 193 tests; fixed items removed from §12 |
 | 1.5.0 | 2026-12-19 | Soil-texture fields of form page 4, for branch `soil-texture-dropdowns-20261219` (based on `main` at `f1953ae`): the two dropdowns are filled when the page loads (§7.2); the method is stored in the new `SampleDetails.Method_SoilTexture_Num` through migration `20261219_add_soil_texture_method.sql` (§5.3, §6.2, either deploy order, not yet applied to production); the edit form gets the class as its ID and shows the stored class and method (§4.4); two new test files, 26 test files / 219 tests (§8); two items added to §12. Only these parts were re-verified |
-| **1.5.1** | **2026-12-20** | Release of 2026-12-20 recorded: the access-date change of 1.3.0 and the soil-texture change of 1.5.0 are live, every migration is applied, nothing is pending (§5, §6.2, §9.6; HANDOVER Part C) |
+| 1.5.1 | 2026-12-20 | Release of 2026-12-20 recorded: the access-date change of 1.3.0 and the soil-texture change of 1.5.0 are live, every migration is applied, nothing is pending (§5, §6.2, §9.6; HANDOVER Part C) |
+| **1.6.0** | **2026-12-25** | Data export for readers who do not use SQL: the new `scripts/export-database.js` writes the sample tables and the reference lists to `.xlsx`, CSV or `INSERT` statements in the git-ignored `exports/` folder; it only reads, never reads the account tables and replaces user IDs with codes (§10.4; §2.2, §13; HANDOVER Part C); `exports/` and `db/backups/` added to `.dockerignore`; one new test file, 27 test files / 271 tests (§8); the application is unchanged and nothing has to be released (§9.6). Only these parts were re-verified |
 
 ### Document conventions
 
